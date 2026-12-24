@@ -31,16 +31,14 @@ node --test 'tests/*.test.cjs' # rules tests
 
 GitHub Pages serves the `main` branch from the root (Settings, Pages, Deploy from a branch). A push to `main` is a release.
 
-## Turning on the public score board
+## The public score board
 
-GitHub Pages only serves files, so shared scores need a small database.
+GitHub Pages only serves files, so shared scores live in a Supabase project, the same one Hungry Wolf uses. Everything Tilt! owns there is named `tilt_*` and comes from `supabase/tilt_scores.sql`. The project URL and **publishable** key are in `js/config.js`. Both are public by design. Never put the secret key here. With an empty `url` the game still works and keeps scores on the device.
 
-1. In a Supabase project, open the SQL editor, paste `supabase/tilt_scores.sql` and run it. It only adds things named `tilt_*`, so it can share a project with another game.
-2. Put the project URL and the **publishable** key in `js/config.js`. Both are public by design. Never put the secret key here.
-3. Push.
+To move to another project, run `supabase/tilt_scores.sql` in its SQL editor and change the two values.
 
 There are two boards. **All time** counts regular games. **Today's table** counts only that day's challenge, one best score per player, because some twists double the points.
 
 **What stops cheating:** the public key can only call `tilt_board` and `tilt_post`. Posts are checked for valid initials, a possible score and the right day, and limited to 40 an hour from one address. A determined person can still fake a plausible score. To remove one, delete its row in the `tilt_scores` table.
 
-A free Supabase project pauses after seven idle days. Hungry Wolf's keep-alive job covers this if Tilt! shares its project.
+A free Supabase project pauses after seven idle days. Hungry Wolf's keep-alive job covers this while Tilt! shares its project.
