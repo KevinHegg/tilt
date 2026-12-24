@@ -9,4 +9,5 @@
 - Keeping the ball in play must never be the best way to score. `OVER`, `PAYS` and `late` in `rules.js` see to that, and a test guards it.
 - Performance: the painted table is drawn once on `#bg`. Anything drawn every frame goes through `stamp()` where it can. Avoid `shadowBlur`, `filter` and blend modes in the frame loop.
 - `js/config.js` holds public values only. Never commit a Supabase secret key.
+- `index.html` loads each file with a `?v=` stamp. Change the stamp of any file you change, or phones may mix old and new files for a while.
 - Before calling anything done, run `node --test 'tests/*.test.cjs' ` and play one game at 390 px wide.

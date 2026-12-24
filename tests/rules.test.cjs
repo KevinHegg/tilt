@@ -38,17 +38,17 @@ test('every twist plays through and never leaves a ball stuck', () => {
 test('four pulling magnets cannot trap a ball', () => {
   for (let s = 1; s <= 20; s++) {
     const S = R.newGame(s);
-    for (const [x, y] of [[70, 260], [370, 260], [140, 330], [300, 330]]) S.pieces.push({ id: S.nid++, k: 'magnet', pull: true, x, y, a: 0, hp: 3, br: -9, cd: -9, im: -9 });
+    for (const [x, y] of [[84, 260], [446, 260], [169, 330], [361, 330]]) S.pieces.push({ id: S.nid++, k: 'magnet', pull: true, x, y, a: 0, hp: 3, br: -9, cd: -9, im: -9 });
     assert.ok(play(S, 1) < 4);
   }
 });
 test('a wall of boards or a shelf of magnets cannot keep the ball up until the timer', () => {
-  for (const [k, ys, xs] of [['board', [362, 432, 330, 300], [74, 366, 168, 272, 220]], ['magnet', [330, 520, 300], [220, 120, 320, 60, 380, 170, 270]]]) {
+  for (const [k, ys, xs] of [['board', [362, 432, 330, 300], [89, 441, 202, 328, 265]], ['magnet', [330, 520, 300], [265, 145, 385, 72, 458, 205, 325]]]) {
     let timedOut = 0, balls = 0;
     for (let s = 1; s <= 6; s++) {
       const S = R.newGame(s);
       while (S.phase === 'build' && S.round < 8) {
-        for (const y of ys) for (const x of xs) { const q = { id: S.nid, k, x, y, a: x < 220 ? 340 : 20, hp: R.HP[k], br: -9, cd: -9, im: -9 }; if (R.fits(S, q)) { S.nid++; S.pieces.push(q); } }
+        for (const y of ys) for (const x of xs) { const q = { id: S.nid, k, x, y, a: x < 265 ? 340 : 20, hp: R.HP[k], br: -9, cd: -9, im: -9 }; if (R.fits(S, q)) { S.nid++; S.pieces.push(q); } }
         R.launch(S, .5); balls++;
         while (S.phase === 'play') { const t = S.t; R.step(S, []); if (t > 74.9) timedOut++; }
       }
