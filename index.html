@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tilt!</title>
+<meta name="description" content="Reverse pinball. You live on the table, the machine wants the ball in play, and you want it gone. A new daily table every day.">
+<meta name="theme-color" content="#2a0f3c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tilt! Reverse pinball">
+<meta property="og:description" content="You live on a pinball table. The machine wants the ball in play. You want it gone.">
+<meta property="og:url" content="https://kevinhegg.github.io/tilt/">
+<meta property="og:image" content="https://kevinhegg.github.io/tilt/img/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@600;800&family=VT323&display=swap">
+<link rel="stylesheet" href="css/tilt.css">
+</head>
+<body>
+<main id="main"><canvas id="bg" aria-hidden="true"></canvas><canvas id="c" aria-label="Pinball machine with a scoring backboard. Tap a hut or board just before the ball hits it."></canvas><div id="glare" aria-hidden="true"></div><button id="mute"></button><button id="help" aria-label="How to play. Pauses the game"></button><div id="live" aria-live="polite"></div></main>
+<div id="foot"><div id="tray"><div id="bits"></div><button id="go" aria-label="Plunger. Hold to pull back, let go to launch"><span>Pull<small>and let go</small></span></button></div>
+<div id="play" hidden><button class="n" id="nl" aria-label="Nudge left"><svg viewBox="0 0 38 38" fill="none" stroke="#ffc629" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7 11 19l12 12"/></svg></button><button class="n" id="nu" aria-label="Nudge up"><svg viewBox="0 0 38 38" fill="none" stroke="#ffc629" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 24 19 12l12 12"/></svg></button><button class="n" id="nr" aria-label="Nudge right"><svg viewBox="0 0 38 38" fill="none" stroke="#ffc629" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 7 12 12-12 12"/></svg></button><div class="pad" id="dart" role="button" aria-label="Plunger dart turret. Touch to aim at the ball, slide to adjust, let go to fire"><svg viewBox="0 0 56 32"><path d="M14 16h36" stroke="#f2b968" stroke-width="5" stroke-linecap="round"/><path d="M14 5v22a11 11 0 0 1 0-22" fill="#ff4d4d" transform="rotate(180 14 16)"/></svg><b id="dn">2 darts</b><span>Slide, let go</span></div>
+<button id="hero"><span id="juice"></span><canvas width="156" height="156"></canvas><span id="hl">Hero</span></button><div id="stat">Nudge, tilt risk<i><span id="heat"></span></i></div></div>
+<div id="edit" hidden><div class="pad" id="move" tabindex="0" role="group" aria-label="Move the piece. Drag here or use arrow keys"><svg viewBox="0 0 34 34" fill="none" stroke="#ffc629" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4v26M4 17h26M12 9l5-5 5 5M12 25l5 5 5-5M9 12l-5 5 5 5M25 12l5 5-5 5"/></svg>Slide to move</div>
+<div class="pad" id="turn" tabindex="0" role="group" aria-label="Turn the piece. Drag sideways or use arrow keys"><b id="deg">0°</b><span>Slide to turn</span></div>
+<button id="mode"></button><button id="sell">Sell</button><button id="ok">Done</button></div></div>
+<div id="card" role="dialog" aria-label="Tilt!"><div id="cd"><h1 class="big">Tilt!</h1></div></div>
+
+<div id="book" role="dialog" aria-modal="true" aria-label="How to play" hidden><canvas id="hc" aria-hidden="true"></canvas><div id="list" hidden></div><button id="bx" aria-label="Close help">X</button>
+<div id="cap" aria-live="polite"><h2 id="bt"></h2><p id="bp"></p></div><div id="nav"><button id="bb">Back</button><div id="dots"></div><button id="bn">Next</button></div></div>
+<script src="js/config.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

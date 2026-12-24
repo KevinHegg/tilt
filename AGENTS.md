@@ -1,0 +1,11 @@
+# Tilt! agent rules
+
+- `main` is production: GitHub Pages publishes every push to https://kevinhegg.github.io/tilt/. Work on a branch; merge or push to `main` only when the owner asks.
+- No build step, bundler, framework or dependencies. Plain scripts, loaded in order: `config.js`, `rules.js`, `game.js`.
+- `js/rules.js` stays pure: no drawing, no DOM, no `Math.random`, no `Date`. All chance comes from `rnd(S)`. The daily table and the look-ahead (`predict`) depend on it.
+- Adding or reordering `rnd(S)` calls changes today's daily table for people mid-day. Ship such changes knowingly.
+- Changing the shape of a saved game: raise `v` in `newGame` and in `boot`.
+- Player progress lives in `localStorage` under `tilt-life`. Never rename it or drop fields.
+- Performance: the painted table is drawn once on `#bg`. Anything drawn every frame goes through `stamp()` where it can. Avoid `shadowBlur`, `filter` and blend modes in the frame loop.
+- `js/config.js` holds public values only. Never commit a Supabase secret key.
+- Before calling anything done, run `node --test 'tests/*.test.cjs' ` and play one game at 390 px wide.
