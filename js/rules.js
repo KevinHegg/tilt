@@ -1,13 +1,13 @@
 // Pure game rules: no drawing, no Math.random, so the same seed and taps always replay the same.
-const W=478,H=660,TW=440,LX=446,DT=1/120,FULL=100;
+const W=478,H=710,TW=440,LX=446,DT=1/120,FULL=100;
 const COST={board:5,mud:3,magnet:6,whirl:7,portal:7,glue:6,mine:6,cracker:5,trap:8};
 // Uses: boards wear by impact; mud and magnets last balls; whirlpools and portals last trips; the rest fire once.
 const HP={board:100,mud:2,magnet:3,whirl:3,portal:3,glue:1,mine:1,cracker:3,trap:1};
 const LEN=70,RADP={board:9,mud:0,magnet:14,whirl:26,portal:19,glue:13,mine:13,cracker:15,trap:22,hut:23};
 const MUDR=34,MAGR=95,BLAST=85,TRAPV=235,BRACE=.26,REST=.75;
-const SLING=[[14,496,96,570],[426,496,344,570]],SPAY=3,BUMP=[{x:146,y:160,r:26},{x:294,y:160,r:26},{x:220,y:236,r:26}],PAY=4;
+const SLING=[[14,546,96,620],[426,546,344,620]],SPAY=3,BUMP=[{x:133,y:160,r:26},{x:307,y:160,r:26},{x:220,y:236,r:26}],PAY=4;
 const HOLE={x:220,y:144,r:17},LANES=[136,192,248,304],LANEY=78;
-const RAILS=[[14,0,14,540],[426,0,426,540],[14,14,426,14],[14,84,84,14],[426,84,356,14],[14,540,128,592],[426,540,312,592]];
+const RAILS=[[14,0,14,590],[426,0,426,590],[14,14,426,14],[14,84,84,14],[426,84,356,14],[14,590,128,642],[426,590,312,642]];
 let G=300;
 // One twist a day, the same for everybody.
 const TWISTS=[{k:'moon',t:'Moon gravity',d:'The ball floats, so aim again.'},{k:'twin',t:'Double launch',d:'Every plunge fires two balls.'},{k:'boom',t:'Fireworks sale',d:'Glue, mines and crackers cost 3 less.'},{k:'limpet',t:'Limpet season',d:'The top hole only drops limpets.'},{k:'heavy',t:'Heavy metal',d:'Heavier balls, double points.'},{k:'crowd',t:'Full house',d:'Three rabbits in every hut.'},{k:'turbo',t:'Turbo day',d:'The top hole only drops turbos. Double points.'},{k:'rich',t:'Big spender',d:'Start with 70 scrap, but huts pay nothing.'}];
@@ -20,19 +20,19 @@ const isLine=p=>p.k==='board',canBrace=p=>p.k==='hut'||p.k==='board',aimable=p=>
 const ballR=n=>Math.min(19,11+n*1.6),ballFlips=n=>Math.min(8,4+n),mass=n=>1+n*.15+n*n*.018;
 let NOW=0;
 function rnd(S){S.seed=(S.seed+0x6D2B79F5)|0;let t=Math.imul(S.seed^S.seed>>>15,1|S.seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
-function newGame(seed,day='',mod=''){const S={v:10,seed,day,mod,round:0,phase:'build',last:0,scrap:26,score:0,loot:0,heaves:0,hits:0,juice:.5,hero:null,top:0,most:1,nid:1,t:0,balls:[],pieces:[],goo:[],limps:[],boosts:[],folk:[],used:[],lit:[0,0,0,0],sw:[-9,-9],
- huts:[[74,375],[168,446],[272,446],[366,375]].map(([x,y],i)=>({id:'h'+i,k:'hut',x,y,r:23,hp:FULL,n:2,c:i,br:-9,cd:-9,im:-9}))};if(mod==='rich')S.scrap=70;if(mod==='crowd')for(const h of S.huts)h.n=3;aim(S);if(mod==='limpet')for(let i=0;i<3;i++)spawnLimpet(S,[]);for(const l of S.limps)l.b=-9;return S}
-function aim(S){if(S.day)S.seed=hash(S.day+':'+S.round);S.skill=Math.floor(rnd(S)*4);S.darts=2;S.shots=[];S.hero=null;for(const l of[...S.limps,...S.boosts])l.b=-9;S.shot=0;S.heat=0;S.dark=-9;S.flips=ballFlips(S.round);S.pay=[PAY,PAY,PAY];S.spay=[SPAY,SPAY];S.goo=[];S.used=[];S.balls=[];S.sw=[-9,-9];S.t=0}
+function newGame(seed,day='',mod=''){const S={v:11,seed,day,mod,round:0,phase:'build',last:0,scrap:26,score:0,loot:0,heaves:0,hits:0,juice:.5,top:0,most:1,nid:1,t:0,balls:[],pieces:[],goo:[],limps:[],boosts:[],folk:[],used:[],lit:[0,0,0,0],sw:[-9,-9],
+ huts:[[74,415],[168,486],[272,486],[366,415]].map(([x,y],i)=>({id:'h'+i,k:'hut',x,y,r:23,hp:FULL,n:2,c:i,br:-9,cd:-9,im:-9}))};if(mod==='rich')S.scrap=70;if(mod==='crowd')for(const h of S.huts)h.n=3;aim(S);if(mod==='limpet')for(let i=0;i<3;i++)spawnLimpet(S,[]);for(const l of S.limps)l.b=-9;return S}
+function aim(S){if(S.day)S.seed=hash(S.day+':'+S.round);S.skill=Math.floor(rnd(S)*4);S.darts=2;S.harps=2;S.shots=[];for(const l of[...S.limps,...S.boosts])l.b=-9;S.shot=0;S.heat=0;S.dark=-9;S.flips=ballFlips(S.round);S.pay=[PAY,PAY,PAY];S.spay=[SPAY,SPAY];S.goo=[];S.used=[];S.balls=[];S.sw=[-9,-9];S.t=0}
 function ball(S,o){return{id:S.nid++,pw:1,gen:0,bz:1,grip:0,ax:o.x,ay:o.y,at:S.t,fl:-9,hc:-9,ht:-9,hx:0,hy:1,hold:null,rot:0,w:0,darts:[],limps:[],turbo:-9,crk:0,ck:-9,broken:0,...o}}
 // u is how far the plunger was pulled, 0 to 1. The spring is never quite the same twice.
 // Last stand: with one hut left, the machine hits harder every ball.
 function launch(S,u=.5){S.phase='play';S.t=0;if(S.huts.filter(h=>h.hp>0).length===1)S.last++;for(const p of[...S.pieces,...S.huts]){p.br=p.cd=p.im=p.snap=p.tc=-9;p.fresh=p.z=0}const v=(35+u*455)*(.94+rnd(S)*.12);
- S.balls=[ball(S,{x:LX,y:600,vx:0,vy:0,r:ballR(S.round),hold:{k:'lane',s:0,v}})];
- const boss=bossFor(S.round);if(boss){const a=S.balls[0],more=(n,pw)=>{a.pw=pw;for(let i=1;i<=n;i++)S.balls.push(ball(S,{x:LX,y:650,vx:0,vy:0,r:a.r*.9,pw,hold:{k:'lane',s:-75*i,v:v*(.75+rnd(S)*.5)}}))};
+ S.balls=[ball(S,{x:LX,y:650,vx:0,vy:0,r:ballR(S.round),hold:{k:'lane',s:0,v}})];
+ const boss=bossFor(S.round);if(boss){const a=S.balls[0],more=(n,pw)=>{a.pw=pw;for(let i=1;i<=n;i++)S.balls.push(ball(S,{x:LX,y:700,vx:0,vy:0,r:a.r*.9,pw,hold:{k:'lane',s:-75*i,v:v*(.75+rnd(S)*.5)}}))};
   if(boss.k==='fire')a.turbo=16;if(boss.k==='iron'){a.iron=1;a.pw=1.5}if(boss.k==='twins')more(1,.75);if(boss.k==='hydra')more(2,.65)}
- if(S.mod==='twin'){const a=S.balls[0];a.pw=.6;S.balls.push(ball(S,{x:LX,y:650,vx:0,vy:0,r:a.r*.85,pw:.6,hold:{k:'lane',s:-70,v:v*(.8+rnd(S)*.4)}}))}}
-const LANE1=516,LANE2=118;
-function lanePos(s){if(s<LANE1)return[LX,600-s];const a=Math.min(1,(s-LANE1)/LANE2)*Math.PI/2;return[354+(LX-354)*Math.cos(a),84-56*Math.sin(a)]}
+ if(S.mod==='twin'){const a=S.balls[0];a.pw=.6;S.balls.push(ball(S,{x:LX,y:700,vx:0,vy:0,r:a.r*.85,pw:.6,hold:{k:'lane',s:-70,v:v*(.8+rnd(S)*.4)}}))}}
+const LANE1=566,LANE2=118;
+function lanePos(s){if(s<LANE1)return[LX,650-s];const a=Math.min(1,(s-LANE1)/LANE2)*Math.PI/2;return[354+(LX-354)*Math.cos(a),84-56*Math.sin(a)]}
 const dark=S=>S.t<S.dark;
 // Shove the whole table. Three quick shoves are fine; a fourth tilts it and your machines go dark.
 function nudge(S,dx,dy,ev){if(S.phase!=='play'||dark(S)||S.balls.every(b=>b.hold))return false;S.heat++;if(S.heat>3){S.dark=S.t+5;S.heat=0;S.used=[];ev.push({k:'tilted'});return true}
@@ -57,7 +57,7 @@ const chain=S=>Math.max(1,S.used.length),times=S=>chain(S)*(S.balls.length>1?2:1
 function use(S,p,pts){const id=p.pair?'p'+p.pair:p.id;if(p.k!=='hut'&&!S.used.includes(id)){S.used.push(id);S.juice=Math.min(1,S.juice+.08);S.top=Math.max(S.top,S.used.length)}S.score+=pts*times(S)}
 const harm=(S,b,v)=>Math.max(0,v-55)*HURT*mass(S.round+(S.mod==='heavy'?3:0))*b.pw*(1+.25*Math.min(2,b.limps.length))*(hotBall(S,b)?HOT:1)*(1+.5*S.last);
 function flipK(S,i){const u=S.t-S.sw[i];return u<0||u>.3?0:u<.05?u/.05:u<.12?1:1-(u-.12)/.18}
-function flipSeg(S,i){const k=flipK(S,i);return i?[312,592,250+k*4,618-k*52]:[128,592,190-k*4,618-k*52]}
+function flipSeg(S,i){const k=flipK(S,i);return i?[312,642,250+k*4,668-k*52]:[128,642,190-k*4,668-k*52]}
 function gone(S,b){S.balls=S.balls.filter(o=>o!==b)}
 function bang(S,p,ev,b){if(p.hp<=0)return;p.hp=0;use(S,p,20);
  if(p.k==='glue'){ev.push({k:'splat',x:p.x,y:p.y});S.goo.push({x:p.x,y:p.y,r:30,b:S.t});for(let i=0;i<6;i++){const a=(i+rnd(S))*Math.PI/3,d=28+rnd(S)*52;S.goo.push({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,r:16+rnd(S)*13,b:S.t})}return}
@@ -68,17 +68,17 @@ function bang(S,p,ev,b){if(p.hp<=0)return;p.hp=0;use(S,p,20);
   else{const n=100*times(S);S.score+=n;gone(S,b);ev.push({k:'shatter',x:b.x,y:b.y,n})}}
  for(const q of[...S.pieces,...S.huts]){if(q.hp<=0||Math.hypot(q.x-p.x,q.y-p.y)>BLAST)continue;if(q.k==='mine'||q.k==='glue')bang(S,q,ev,null);else if(canBrace(q)){const n=q.k==='hut'?12:25;q.hp-=n;ev.push({k:q.hp<=0?'smash':'crack',t:q.k,n,x:q.x,y:q.y})}}}
 // The turret fires plunger darts over the table, so only a ball can stop one.
-const TUR={x:220,y:634},DARTV=900,HEROR=15;
+const TUR={x:220,y:684},DARTV=900,HARPV=1150;
 // Limpets: the top hole shakes one loose onto the table. They cling to whatever rolls over them.
 const LIMPR=11,CRACKS=4;
 // A turbo is the machine's prize: it mends the ball, throws off anything stuck to it and makes it fast and fierce.
 const TURBO=6,HOT=1.7,hotBall=(S,b)=>S.t<b.turbo;
-function freeSpot(S){for(let i=0;i<60;i++){const x=40+rnd(S)*360,y=265+rnd(S)*290;
-  if(S.huts.some(h=>h.hp>0&&Math.hypot(h.x-x,h.y-y)<44)||BUMP.some(o=>Math.hypot(o.x-x,o.y-y)<48)||[...S.limps,...S.boosts].some(o=>Math.hypot(o.x-x,o.y-y)<40)||S.pieces.some(p=>spots(p).some(([u,v])=>Math.hypot(u-x,v-y)<RADP[p.k]+18))||[...RAILS,...SLING,[128,592,190,618],[312,592,250,618]].some(g=>{const[u,v]=near(x,y,g);return Math.hypot(u-x,v-y)<20}))continue;return[x,y]}return null}
+function freeSpot(S){for(let i=0;i<60;i++){const x=40+rnd(S)*360,y=265+rnd(S)*340;
+  if(S.huts.some(h=>h.hp>0&&Math.hypot(h.x-x,h.y-y)<44)||BUMP.some(o=>Math.hypot(o.x-x,o.y-y)<48)||[...S.limps,...S.boosts].some(o=>Math.hypot(o.x-x,o.y-y)<40)||S.pieces.some(p=>spots(p).some(([u,v])=>Math.hypot(u-x,v-y)<RADP[p.k]+18))||[...RAILS,...SLING,[128,642,190,668],[312,642,250,668]].some(g=>{const[u,v]=near(x,y,g);return Math.hypot(u-x,v-y)<20}))continue;return[x,y]}return null}
 function spawnLimpet(S,ev){if(S.limps.length>4)S.limps.shift();const p=freeSpot(S);if(!p)return;S.limps.push({x:p[0],y:p[1],b:S.t,f:rnd(S)<.5?-1:1});ev.push({k:'limpet',x:p[0],y:p[1]})}
 function spawnBoost(S,ev){if(S.boosts.length>2)S.boosts.shift();const p=freeSpot(S);if(!p)return;S.boosts.push({x:p[0],y:p[1],b:S.t});ev.push({k:'boost',x:p[0],y:p[1]})}
 function boosts(S,b,ev){for(const o of S.boosts)if(S.t-o.b>.5&&Math.hypot(b.x-o.x,b.y-o.y)<b.r+13){o.gone=1;b.turbo=S.t+TURBO;b.crk=Math.max(0,b.crk-2);b.limps=[];b.darts=[];b.bz=1;const v=Math.hypot(b.vx,b.vy)||1,f=Math.max(1,470/v);b.vx*=f;b.vy*=f;ev.push({k:'power',x:o.x,y:o.y})}S.boosts=S.boosts.filter(o=>!o.gone)}
-// A dart or your hero can smash a turbo before the ball gets to it.
+// A dart or a harpoon can smash a turbo before the ball gets to it.
 function smashBoost(S,x,y,rad,ev){for(const o of S.boosts)if(Math.hypot(x-o.x,y-o.y)<rad){o.gone=1;S.score+=75*times(S);S.juice=Math.min(1,S.juice+.1);ev.push({k:'defused',x:o.x,y:o.y,n:75*times(S)})}const n=S.boosts.length;S.boosts=S.boosts.filter(o=>!o.gone);return S.boosts.length<n}
 // Rabbits live in the huts, two to begin with. They do the repairs and the heaving. A hit throws one out;
 // it tumbles, sees stars, then walks home, or to the nearest hut with a free bed.
@@ -90,7 +90,7 @@ function folk(S,ev){for(const h of S.huts){if(h.hp<=0){if(h.n)while(h.n)evict(S,
  for(const f of S.folk){f.t+=DT;if(f.s==='fly'){f.x+=f.vx*DT;f.y+=f.vy*DT;if(f.t>.75){f.s='daze';f.t=0}}
   else if(f.s==='daze'){if(f.t>1.1){f.s='walk';f.t=0}}
   else{const h=bed(S,f);if(h){const x=h.x-f.x,y=h.y+14-f.y,d=Math.hypot(x,y);if(d<12){h.n++;f.gone=1;ev.push({k:'home',x:h.x,y:h.y,moved:h.id!==f.home})}else{f.x+=x/d*46*DT;f.y+=y/d*46*DT}}}
-  f.x=Math.max(32,Math.min(408,f.x));f.y=Math.max(105,Math.min(Math.min(570,592-Math.max(0,Math.abs(f.x-220)-92)*.46),f.y));
+  f.x=Math.max(32,Math.min(408,f.x));f.y=Math.max(105,Math.min(Math.min(620,642-Math.max(0,Math.abs(f.x-220)-92)*.46),f.y));
   if(f.s!=='fly')for(const b of S.balls)if(!b.hold&&Math.hypot(b.x-f.x,b.y-f.y)<b.r+8){toss(S,f,b.vx+(f.x-b.x)*6,b.vy+(f.y-b.y)*6);ev.push({k:'bowl',x:f.x,y:f.y});break}}
  if(S.folk.some(f=>f.gone))S.folk=S.folk.filter(f=>!f.gone)}
 // Between balls everyone gets home, but only those who were already there did any mending.
@@ -105,21 +105,21 @@ function limpets(S,b,ev){for(const o of S.limps)if(S.t-o.b>.5&&Math.hypot(b.x-o.
 // Cracks add up. Firecrackers start them, and hard knocks spread them, until the ball breaks in half.
 function crackBall(S,b,ev){if(b.broken)return;b.crk++;b.ck=S.t+.35;ev.push({k:'ballcrack',x:b.x,y:b.y,n:b.crk});if(b.crk<CRACKS)return;
  const n=100*times(S);S.score+=n;gone(S,b);for(const i of[-1,1])S.balls.push(ball(S,{x:b.x+i*b.r*.8,y:b.y,vx:i*90+b.vx*.4,vy:-120+b.vy*.3,r:Math.max(8,b.r*.8),pw:b.pw*.6,gen:2,bz:.25,broken:i,rot:0,w:i*8}));S.most=Math.max(S.most,S.balls.length);S.broke=(S.broke||0)+1;ev.push({k:'broke',x:b.x,y:b.y,n})}
-function shootDart(S,a,ev){if(S.phase!=='play'||S.darts<1||dark(S)||!S.balls.some(b=>!b.hold))return false;S.darts--;const x=Math.sin(a),y=-Math.cos(a);S.shots.push({x:TUR.x+x*26,y:TUR.y+y*26,vx:x*DARTV,vy:y*DARTV});ev.push({k:'pew',x:TUR.x+x*26,y:TUR.y+y*26});return true}
-function stepShots(S,ev){for(const d of S.shots){d.x+=d.vx*DT;d.y+=d.vy*DT;if(smashBoost(S,d.x,d.y,20,ev)){d.gone=1;continue}
+function shootDart(S,a,ev,harp=false){if(S.phase!=='play'||(harp?S.harps:S.darts)<1||dark(S)||!S.balls.some(b=>!b.hold))return false;if(harp)S.harps--;else S.darts--;const x=Math.sin(a),y=-Math.cos(a),v=harp?HARPV:DARTV;S.shots.push({x:TUR.x+x*26,y:TUR.y+y*26,vx:x*v,vy:y*v,h:harp?1:0});ev.push({k:harp?'launchharp':'pew',x:TUR.x+x*26,y:TUR.y+y*26});return true}
+const inWay=(S,x,y)=>BUMP.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+3)||S.huts.some(o=>o.hp>0&&Math.hypot(o.x-x,o.y-y)<o.r)||S.pieces.some(p=>{if(!isLine(p))return false;const[u,v]=near(x,y,ends(p));return Math.hypot(u-x,v-y)<10})
+function stepShots(S,ev){for(const d of S.shots){d.x+=d.vx*DT;d.y+=d.vy*DT;if(smashBoost(S,d.x,d.y,20,ev)&&!d.h){d.gone=1;continue}
   const b=S.balls.find(b=>!b.hold&&Math.hypot(b.x-d.x,b.y-d.y)<b.r+9);
-  if(b){b.darts.push({a:Math.atan2(-d.vy,-d.vx)-b.rot,hp:2,t:S.t});b.vx=b.vx*.3+d.vx*.06;b.vy=b.vy*.3+d.vy*.06;b.w=(rnd(S)<.5?-1:1)*7;b.turbo=-9;S.hits++;if(!S.used.includes('dart')){S.used.push('dart');S.top=Math.max(S.top,S.used.length)}S.score+=30*times(S);d.gone=1;ev.push({k:'thunk',x:b.x,y:b.y})}
-  else if(d.x<16||d.x>TW-16||d.y<16){d.gone=1;ev.push({k:'dartmiss',x:d.x,y:d.y})}}S.shots=S.shots.filter(d=>!d.gone)}
+  if(b){const k=d.h?.05:.06;b.darts.push({a:Math.atan2(-d.vy,-d.vx)-b.rot,hp:d.h?4:2,t:S.t,h:d.h});b.vx=b.vx*.3+d.vx*k;b.vy=b.vy*.3+d.vy*k;b.w=(rnd(S)<.5?-1:1)*7;b.turbo=-9;d.gone=1;S.hits++;tag(S,d.h?'harpoon':'dart');S.score+=(d.h?50:30)*times(S);ev.push({k:d.h?'spear':'thunk',x:b.x,y:b.y});if(d.h)crackBall(S,b,ev)}
+  else if(d.x<16||d.x>TW-16||d.y<16){d.gone=1;ev.push({k:'dartmiss',x:d.x,y:d.y})}
+  else if(!d.h&&inWay(S,d.x,d.y)){d.gone=1;ev.push({k:'blocked',x:d.x,y:d.y})}}S.shots=S.shots.filter(d=>!d.gone)}
 // A stuck dart drags, wobbles and gets in the way. Its shaft bends against walls and never props the ball up:
 // each knock flicks the ball away from the wall, and after two knocks (or six seconds) the dart pops off.
 function dartDrag(S,b,ev){const n=b.darts.length;b.w+=((n?Math.sin(S.t*5)*7:b.vx/b.r)-b.w)*3*DT;b.rot+=b.w*DT;if(!n)return;
  const cap=n>1?150:215,sp=Math.hypot(b.vx,b.vy);if(sp>cap){const f=1-(1-cap/sp)*Math.min(1,7*DT);b.vx*=f;b.vy*=f}b.vx+=Math.sin(S.t*8+b.id)*150*DT;
  for(const d of b.darts){const a=b.rot+d.a,x=b.x+Math.cos(a)*(b.r+24),y=b.y+Math.sin(a)*(b.r+24);
   if(S.t>(d.im||0))for(const g of RAILS){const[u,v]=near(x,y,g);if(Math.hypot(x-u,y-v)<5){const c=near(b.x,b.y,g),nx=b.x-c[0],ny=b.y-c[1],l=Math.hypot(nx,ny)||1;b.vx+=nx/l*90;b.vy+=ny/l*90;b.w=-b.w*1.2;d.hp--;d.im=S.t+.3;ev.push({k:'twang',x,y});break}}
-  if(d.hp<=0||S.t-d.t>6){d.gone=1;ev.push({k:'pop',x,y})}}b.darts=b.darts.filter(d=>!d.gone)}
-function callHero(S){if(S.phase!=='play'||S.juice<1||S.hero||dark(S))return false;S.juice=0;const h=S.huts.filter(h=>h.hp>0).sort((a,b)=>b.hp-a.hp)[0];S.hero={x:h.x,y:h.y-30,tx:h.x,ty:h.y-30,home:h.id,im:-9};return true}
-function heroStep(S,ev){const h=S.hero;if(!h)return;const x=h.tx-h.x,y=h.ty-h.y,d=Math.hypot(x,y),m=Math.min(d,1500*DT);if(d>.1){h.x+=x/d*m;h.y+=y/d*m}smashBoost(S,h.x,h.y,HEROR+16,ev);
- for(const b of S.balls){if(b.hold)continue;const c=touch(b,h.x,h.y,HEROR+b.r,.9);if(c){atLeast(b,c,400);if(S.t>h.im){h.im=S.t+.12;if(!S.used.includes('hero')){S.used.push('hero');S.top=Math.max(S.top,S.used.length)}S.score+=50*times(S);ev.push({k:'bonk',x:(b.x+h.x)/2,y:(b.y+h.y)/2})}}}}
+  if(d.hp<=0||S.t-d.t>(d.h?10:6)){d.gone=1;ev.push({k:'pop',x,y})}}b.darts=b.darts.filter(d=>!d.gone)}
+function useSlow(S){if(S.phase!=='play'||S.juice<1||dark(S))return false;S.juice=0;return true}
 function popCracker(S,p,b,ev){p.hp--;p.cd=S.t+.45;use(S,p,20);ev.push({k:'crackle',x:p.x,y:p.y});if(!b)return;const x=b.x-p.x,y=b.y-p.y,d=Math.hypot(x,y)||1;b.vx=x/d*300;b.vy=y/d*300;crackBall(S,b,ev)}
 function mystery(S,ev){const r=rnd(S),h=S.huts.filter(h=>h.hp>0&&h.hp<FULL).sort((a,b)=>a.hp-b.hp)[0];let t;
  if(r<.35&&h){h.hp=Math.min(FULL,h.hp+35);t='Hut patched!'}else if(r<.65){S.scrap+=4;S.loot+=4;t='+4 scrap!'}else{const n=100*times(S);S.score+=n;t='+'+n+'!'}ev.push({k:'mystery',x:HOLE.x,y:HOLE.y,t})}
@@ -148,7 +148,7 @@ function stepBall(S,b,ev){
  // The machine sees the ball coming and starts its swing early, so the flipper meets the ball on the way up.
  for(let i=0;i<2;i++){const g=flipSeg(S,i),[x,y]=near(b.x,b.y,g);
   if(S.flips>0&&!b.broken&&S.t-S.sw[i]>.3&&S.t-b.fl>.3&&b.vy>0&&b.y<y&&Math.hypot(b.x-x,b.y-y)<b.r+6+b.vy*.045){S.sw[i]=S.t;S.flips--;ev.push({k:'flip',i})}
-  const h=touch(b,x,y,b.r+5,.2);if(h&&!b.broken&&S.t-S.sw[i]<.13&&S.t-b.fl>.25&&b.y<y+4){const o=BUMP[Math.floor(rnd(S)*3)],vy=555+rnd(S)*70,rise=Math.max(60,b.y-o.y-30),t=(vy-Math.sqrt(Math.max(900,vy*vy-2*G*rise)))/G;b.vy=-vy;b.vx=Math.max(-330,Math.min(330,(o.x-b.x)/t+(rnd(S)-.5)*110));b.fl=S.t;if(b.darts.length){b.darts=[];ev.push({k:'pop',x:b.x,y:b.y})}
+  const h=touch(b,x,y,b.r+5,.2);if(h&&!b.broken&&S.t-S.sw[i]<.13&&S.t-b.fl>.25&&b.y<y+4){const o=BUMP[Math.floor(rnd(S)*3)],vy=555+rnd(S)*70,rise=Math.max(60,b.y-o.y-30),t=(vy-Math.sqrt(Math.max(900,vy*vy-2*G*rise)))/G;b.vy=-vy;b.vx=Math.max(-330,Math.min(330,(o.x-b.x)/t+(rnd(S)-.5)*110));b.fl=S.t;if(b.darts.some(d=>!d.h)){b.darts=b.darts.filter(d=>d.h);ev.push({k:'pop',x:b.x,y:b.y})}
    // A flipper scrapes away the goo it swings through.
    S.goo=S.goo.filter(o=>Math.hypot(o.x-b.x,o.y-b.y)>o.r+b.r+6);ev.push({k:'thwack',x,y})}}
  for(const p of[...S.huts,...S.pieces]){if(p.hp<=0||p.k==='mud')continue;const d=Math.hypot(b.x-p.x,b.y-p.y);
@@ -172,7 +172,7 @@ function stepBall(S,b,ev){
 function step(S,ev){G=S.mod==='moon'?190:300;S.t+=DT;NOW=S.t;S.goo=S.goo.filter(o=>S.t-o.b<5);
  if(S.balls.some(b=>!b.hold))S.heat=Math.max(0,S.heat-.4*DT);
  for(const b of[...S.balls])if(S.balls.includes(b))stepBall(S,b,ev);
- folk(S,ev);heroStep(S,ev);if(S.shots.length)stepShots(S,ev);
+ folk(S,ev);if(S.shots.length)stepShots(S,ev);
  for(let i=0;i<S.balls.length;i++)for(let j=i+1;j<S.balls.length;j++){const a=S.balls[i],b=S.balls[j];if(a.hold||b.hold)continue;let x=b.x-a.x,y=b.y-a.y,d=Math.hypot(x,y)||1,o=a.r+b.r-d;if(o<=0)continue;x/=d;y/=d;a.x-=x*o/2;a.y-=y*o/2;b.x+=x*o/2;b.y+=y*o/2;const v=(a.vx-b.vx)*x+(a.vy-b.vy)*y;if(v>0){a.vx-=v*x;a.vy-=v*y;b.vx+=v*x;b.vy+=v*y;if(v>80)ev.push({k:'clack',x:a.x+x*a.r,y:a.y+y*a.r})}}
  S.pieces=S.pieces.filter(p=>p.hp>0);
  if(!S.huts.some(h=>h.hp>0)){S.phase='lost';S.balls=[];ev.push({k:'lost'});return}
@@ -188,6 +188,6 @@ const copy=S=>JSON.parse(JSON.stringify(S));
 function predict(S,max){const T=copy(S);for(const p of[...T.pieces,...T.huts])if(canBrace(p))p.br=p.im=-9;const out=[],seen=new Set();
  for(let t=0;t<max&&T.phase==='play';t+=DT){const ev=[];step(T,ev);for(const e of ev)if(e.p&&!seen.has(e.b)){seen.add(e.b);if(!out.some(o=>o.id===e.p))out.push({id:e.p,t})}if(seen.size&&T.balls.every(b=>seen.has(b.id)))break}NOW=S.t;return out}
 const spots=p=>{if(!isLine(p))return[[p.x,p.y]];const e=ends(p);return[0,.25,.5,.75,1].map(t=>[e[0]+(e[2]-e[0])*t,e[1]+(e[3]-e[1])*t])};
-function fits(S,q){const R=RADP[q.k];if(q.y<100||q.y>576||q.x<22||q.x>418)return false;
- return spots(q).every(([x,y])=>[...RAILS,...SLING].every(r=>{const[u,v]=near(x,y,r);return Math.hypot(x-u,y-v)>R+2})&&BUMP.every(o=>Math.hypot(x-o.x,y-o.y)>o.r+R+6)&&Math.hypot(x-HOLE.x,y-HOLE.y)>HOLE.r+R+6&&[[128,592,190,618],[312,592,250,618]].every(r=>{const[u,v]=near(x,y,r);return Math.hypot(x-u,y-v)>R+34})
+function fits(S,q){const R=RADP[q.k];if(q.y<100||q.y>626||q.x<22||q.x>418)return false;
+ return spots(q).every(([x,y])=>[...RAILS,...SLING].every(r=>{const[u,v]=near(x,y,r);return Math.hypot(x-u,y-v)>R+2})&&BUMP.every(o=>Math.hypot(x-o.x,y-o.y)>o.r+R+6)&&Math.hypot(x-HOLE.x,y-HOLE.y)>HOLE.r+R+6&&[[128,642,190,668],[312,642,250,668]].every(r=>{const[u,v]=near(x,y,r);return Math.hypot(x-u,y-v)>R+34})
   &&[...S.huts.filter(h=>h.hp>0),...S.pieces].every(p=>p.id===q.id||(q.k==='mud'||p.k==='mud')&&!(q.k==='mud'&&p.k==='mud')&&p.k!=='hut'||spots(p).every(([u,v])=>Math.hypot(x-u,y-v)>(p.k==='mud'&&q.k==='mud'?40:q.k==='mud'?20:R+RADP[p.k]+1))))}
