@@ -16,13 +16,16 @@ const hash=t=>{let v=2166136261;for(const c of t)v=Math.imul(v^c.charCodeAt(0),1
 const BOSSES=[{k:'fire',t:'Fire ball',d:'Put it out with a dart'},{k:'twins',t:'Twin balls',d:'Two at once'},{k:'iron',t:'Iron ball',d:'Shrugs off mud, glue and magnets. Mines split it'},{k:'hydra',t:'Triple ball',d:'Three at once'}],bossFor=n=>n%5===4?BOSSES[Math.floor(n/5)%4]:null;
 const LEAK0=.06,LEAK1=.022;
 const HURT=.1;
+// Keeping the ball in play is the machine's aim, not yours. After OVER seconds it boils: hits get harder and harder,
+// boards splinter, magnets cut out and the bonus drops to x1. One piece also pays only PAYS times a ball.
+const OVER=32,PAYS=6,late=S=>S.phase==='play'&&S.t>OVER,boil=S=>late(S)?1+(S.t-OVER)/7:1;
 const isLine=p=>p.k==='board',canBrace=p=>p.k==='hut'||p.k==='board',aimable=p=>p.k==='board'||p.k==='whirl'||p.k==='portal';
 const ballR=n=>Math.min(19,11+n*1.6),ballFlips=n=>Math.min(8,4+n),mass=n=>1+n*.15+n*n*.018;
 let NOW=0;
 function rnd(S){S.seed=(S.seed+0x6D2B79F5)|0;let t=Math.imul(S.seed^S.seed>>>15,1|S.seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
 function newGame(seed,day='',mod=''){const S={v:11,seed,day,mod,round:0,phase:'build',last:0,scrap:26,score:0,loot:0,heaves:0,hits:0,juice:.5,top:0,most:1,nid:1,t:0,balls:[],pieces:[],goo:[],limps:[],boosts:[],folk:[],used:[],lit:[0,0,0,0],sw:[-9,-9],
  huts:[[74,415],[168,486],[272,486],[366,415]].map(([x,y],i)=>({id:'h'+i,k:'hut',x,y,r:23,hp:FULL,n:2,c:i,br:-9,cd:-9,im:-9}))};if(mod==='rich')S.scrap=70;if(mod==='crowd')for(const h of S.huts)h.n=3;aim(S);if(mod==='limpet')for(let i=0;i<3;i++)spawnLimpet(S,[]);for(const l of S.limps)l.b=-9;return S}
-function aim(S){if(S.day)S.seed=hash(S.day+':'+S.round);S.skill=Math.floor(rnd(S)*4);S.darts=2;S.harps=2;S.shots=[];for(const l of[...S.limps,...S.boosts])l.b=-9;S.shot=0;S.heat=0;S.dark=-9;S.flips=ballFlips(S.round);S.pay=[PAY,PAY,PAY];S.spay=[SPAY,SPAY];S.goo=[];S.used=[];S.balls=[];S.sw=[-9,-9];S.t=0}
+function aim(S){if(S.day)S.seed=hash(S.day+':'+S.round);S.skill=Math.floor(rnd(S)*4);S.darts=2;S.harps=2;S.shots=[];for(const l of[...S.limps,...S.boosts])l.b=-9;S.shot=0;S.heat=0;S.dark=-9;S.flips=ballFlips(S.round);S.pay=[PAY,PAY,PAY];S.spay=[SPAY,SPAY];S.goo=[];S.used=[];S.paid={};S.rally=0;S.balls=[];S.sw=[-9,-9];S.t=0}
 function ball(S,o){return{id:S.nid++,pw:1,gen:0,bz:1,grip:0,ax:o.x,ay:o.y,at:S.t,fl:-9,hc:-9,ht:-9,hx:0,hy:1,hold:null,rot:0,w:0,darts:[],limps:[],turbo:-9,crk:0,ck:-9,broken:0,...o}}
 // u is how far the plunger was pulled, 0 to 1. The spring is never quite the same twice.
 // Last stand: with one hut left, the machine hits harder every ball.
@@ -53,9 +56,9 @@ function touch(b,x,y,rad,e,rub=0){let nx=b.x-x,ny=b.y-y,d=Math.hypot(nx,ny);if(d
  const v=b.vx*nx+b.vy*ny;if(v<0){const k=1+Math.min(.95,e*(.6+.75*b.bz)*(b.limps?.length?.6:1));b.vx-=k*v*nx;b.vy-=k*v*ny;if(v<-60){if(rub){const t=(b.vy*nx-b.vx*ny)*rub;b.vx+=t*ny;b.vy-=t*nx}b.bz*=.955;b.ht=NOW;b.hv=-v;b.hx=nx;b.hy=ny}}return{nx,ny,v:Math.max(0,-v)}}
 function atLeast(b,h,s){if(b.limps?.length)s*=.72;const v=b.vx*h.nx+b.vy*h.ny;if(v<s){b.vx+=(s-v)*h.nx;b.vy+=(s-v)*h.ny}}
 // Chain: how many different machines have been touched this ball. Multiball doubles it.
-const chain=S=>Math.max(1,S.used.length),times=S=>chain(S)*(S.balls.length>1?2:1)*(S.mod==='heavy'||S.mod==='turbo'?2:1);
-function use(S,p,pts){const id=p.pair?'p'+p.pair:p.id;if(p.k!=='hut'&&!S.used.includes(id)){S.used.push(id);S.juice=Math.min(1,S.juice+.08);S.top=Math.max(S.top,S.used.length)}S.score+=pts*times(S)}
-const harm=(S,b,v)=>Math.max(0,v-55)*HURT*mass(S.round+(S.mod==='heavy'?3:0))*b.pw*(1+.25*Math.min(2,b.limps.length))*(hotBall(S,b)?HOT:1)*(1+.5*S.last);
+const chain=S=>Math.max(1,Math.min(10,S.used.length)),times=S=>late(S)?1:chain(S)*(S.balls.length>1?2:1)*(S.mod==='heavy'||S.mod==='turbo'?2:1);
+function use(S,p,pts){const id=p.pair?'p'+p.pair:p.id;if(p.k!=='hut'&&!S.used.includes(id)){S.used.push(id);S.juice=Math.min(1,S.juice+.08);S.top=Math.max(S.top,S.used.length)}const n=(S.paid??={})[id]=(S.paid[id]||0)+1;if(n<=PAYS)S.score+=pts*times(S)}
+const harm=(S,b,v)=>Math.max(0,v-55)*HURT*mass(S.round+(S.mod==='heavy'?3:0))*b.pw*(1+.25*Math.min(2,b.limps.length))*(hotBall(S,b)?HOT:1)*(1+.5*S.last)*boil(S);
 function flipK(S,i){const u=S.t-S.sw[i];return u<0||u>.3?0:u<.05?u/.05:u<.12?1:1-(u-.12)/.18}
 function flipSeg(S,i){const k=flipK(S,i);return i?[312,642,250+k*4,668-k*52]:[128,642,190-k*4,668-k*52]}
 function gone(S,b){S.balls=S.balls.filter(o=>o!==b)}
@@ -133,7 +136,7 @@ function stepBall(S,b,ev){
  b.vy+=G*DT;if(b.broken)b.vy+=G*.35*DT;dartDrag(S,b,ev);limpets(S,b,ev);boosts(S,b,ev);
  for(const p of S.pieces){const dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy)||1;
   if(p.k==='mud'&&!b.iron&&d<MUDR+b.r*.4){const f=Math.exp(-3.4*DT);b.vx*=f;b.vy*=f;if(!S.used.includes(p.id)){use(S,p,10);ev.push({k:'squelch',x:p.x,y:p.y})}}
-  if(p.k==='magnet'&&!b.iron&&d<MAGR&&S.t>p.cd&&!dark(S)){const f=(p.pull?-1:1)*1500*(1-d/MAGR)*DT;b.vx+=dx/d*f;b.vy+=dy/d*f;if(!S.used.includes(p.id)&&d<MAGR*.8){use(S,p,10);ev.push({k:'hum',x:p.x,y:p.y})}
+  if(p.k==='magnet'&&!b.iron&&!late(S)&&d<MAGR&&S.t>p.cd&&!dark(S)){const f=(p.pull?-1:1)*1500*(1-d/MAGR)*DT;b.vx+=dx/d*f;b.vy+=dy/d*f;if(!S.used.includes(p.id)&&d<MAGR*.8){use(S,p,10);ev.push({k:'hum',x:p.x,y:p.y})}
    // A pulling magnet can only grip for a moment before it overheats and flings the ball off.
    if(p.pull&&d<b.r+20){b.grip+=DT;if(b.grip>.6){const q=Math.atan2(dy,dx)+(rnd(S)-.5)*1.6;b.vx=Math.cos(q)*360;b.vy=Math.sin(q)*360;b.grip=0;p.z=(p.z||0)+1;p.cd=S.t+(p.z>2?99:1.3);ev.push({k:'zap',x:p.x,y:p.y})}}}}
  if(!b.iron&&S.goo.some(o=>Math.hypot(b.x-o.x,b.y-o.y)<o.r+b.r*.5)){b.vx*=Math.exp(-6*DT);b.vy+=(125-b.vy)*(1-Math.exp(-6*DT))}
@@ -143,7 +146,7 @@ function stepBall(S,b,ev){
  for(const r of RAILS){const[x,y]=near(b.x,b.y,r);const h=touch(b,x,y,b.r,.45,.14);if(h&&h.v>90)ev.push({k:'rail',x,y,v:h.v})}
  // Slingshots: the rubber kickers above the flippers throw the ball back up the table.
  SLING.forEach((o,i)=>{const[x,y]=near(b.x,b.y,o),h=touch(b,x,y,b.r+5,.6);if(!h)return;if(h.v>18){atLeast(b,h,b.broken?170:300+90*b.bz);b.vx+=(rnd(S)-.5)*90;const pay=S.spay[i]>0?1:0;if(pay){S.spay[i]--;S.scrap++;S.loot++;S.score+=10*times(S)}ev.push({k:'sling',i,x,y,pay})}});
- BUMP.forEach((o,i)=>{const h=touch(b,o.x,o.y,o.r+b.r,.8);if(h){atLeast(b,h,b.broken?190:330+140*b.bz);b.pp=S.t-(b.pt??-9)<1.1?b.pp+1:1;b.pt=S.t;if(b.pp<7){const T=BUMP.map(k=>[k.x-b.x,k.y-b.y]).filter((k,j)=>j!==i&&(k[0]*h.nx+k[1]*h.ny)/Math.hypot(...k)>-.1);if(T.length){const k=T[Math.floor(rnd(S)*T.length)],l=Math.hypot(...k),s=Math.hypot(b.vx,b.vy);let x=h.nx*.35+k[0]/l*.65,y=h.ny*.35+k[1]/l*.65-.12;const m=Math.hypot(x,y)||1;b.vx=x/m*s+(rnd(S)-.5)*60;b.vy=y/m*s}}const pay=S.pay[i]>0?1:0;if(pay){S.pay[i]--;S.scrap++;S.loot++;S.score+=10*times(S)}if(b.pp>2)S.score+=10*b.pp*times(S);ev.push({k:'bump',i,x:o.x,y:o.y,pay,n:b.pp})}});
+ BUMP.forEach((o,i)=>{const h=touch(b,o.x,o.y,o.r+b.r,.8);if(h){atLeast(b,h,b.broken?190:330+140*b.bz);b.pp=S.t-(b.pt??-9)<1.1?b.pp+1:1;b.pt=S.t;if(b.pp<7){const T=BUMP.map(k=>[k.x-b.x,k.y-b.y]).filter((k,j)=>j!==i&&(k[0]*h.nx+k[1]*h.ny)/Math.hypot(...k)>-.1);if(T.length){const k=T[Math.floor(rnd(S)*T.length)],l=Math.hypot(...k),s=Math.hypot(b.vx,b.vy);let x=h.nx*.35+k[0]/l*.65,y=h.ny*.35+k[1]/l*.65-.12;const m=Math.hypot(x,y)||1;b.vx=x/m*s+(rnd(S)-.5)*60;b.vy=y/m*s}}const pay=S.pay[i]>0?1:0;if(pay){S.pay[i]--;S.scrap++;S.loot++;S.score+=10*times(S)}if(b.pp>2&&(S.rally=(S.rally||0)+1)<=25)S.score+=10*b.pp*times(S);ev.push({k:'bump',i,x:o.x,y:o.y,pay,n:b.pp})}});
  if(S.t>b.hc&&Math.hypot(b.x-HOLE.x,b.y-HOLE.y)<14&&Math.hypot(b.vx,b.vy)<450&&!S.balls.some(o=>o.hold?.k==='hole')){b.hold={k:'hole',t:1.1,a:0};S.score+=50*times(S);ev.push({k:'hole',x:HOLE.x,y:HOLE.y});(S.mod==='limpet'?spawnLimpet:S.mod==='turbo'?spawnBoost:rnd(S)<.5?spawnLimpet:spawnBoost)(S,ev);return}
  // The machine sees the ball coming and starts its swing early, so the flipper meets the ball on the way up.
  for(let i=0;i<2;i++){const g=flipSeg(S,i),[x,y]=near(b.x,b.y,g);
@@ -161,13 +164,13 @@ function stepBall(S,b,ev){
   let x=p.x,y=p.y,rad=p.r+b.r,face=false;if(p.k==='board'){[x,y]=near(b.x,b.y,ends(p));rad=b.r+8;const a=p.a*Math.PI/180;face=(b.x-x)*Math.sin(a)-(b.y-y)*Math.cos(a)>rad*.35}
   const h=touch(b,x,y,rad,p.k==='hut'?.5:face?.9:.35,face?0:.14);if(!h)continue;
   const hit={x:x+h.nx*(p.r||0),y:y+h.ny*(p.r||0),p:p.id,b:b.id};
-  if(S.t<p.br){atLeast(b,h,430);p.im=S.t+.2;S.heaves++;S.juice=Math.min(1,S.juice+.2);use(S,p,25);p.cd=S.t;p.br=-9;const n=Math.round(harm(S,b,h.v)*leak(S));p.hp-=n;ev.push({k:'heave',n,...hit});if(p.hp<=0)ev.push({k:'smash',t:p.k,x:hit.x,y:hit.y})}
+  if(S.t<p.br){atLeast(b,h,430);p.im=S.t+.2;S.heaves++;S.juice=Math.min(1,S.juice+.2);use(S,p,25);p.cd=S.t;p.br=-9;const n=Math.round(harm(S,b,h.v)*leak(S)+(late(S)&&p.k==='board'?12*boil(S):0));p.hp-=n;ev.push({k:'heave',n,...hit});if(p.hp<=0)ev.push({k:'smash',t:p.k,x:hit.x,y:hit.y})}
   else{if(face&&!dark(S))atLeast(b,h,430);
-   if(S.t>p.im&&h.v>70){p.im=S.t+.25;const n=Math.max(1,Math.round(harm(S,b,h.v)*(p.k==='hut'?1:face?.7:.85)));p.hp-=n;if(p.k!=='hut')use(S,p,10);else if(p.hp>0&&n>5)evict(S,p,b.x,b.y,ev);ev.push({k:p.hp<=0?'smash':face?'boing':'crack',t:p.k,n,...hit})}}}
+   if(S.t>p.im&&h.v>70){p.im=S.t+.25;const n=Math.max(1,Math.round(harm(S,b,h.v)*(p.k==='hut'?1:face?.7:.85)+(late(S)&&p.k==='board'?12*boil(S):0)));p.hp-=n;if(p.k!=='hut')use(S,p,10);else if(p.hp>0&&n>5)evict(S,p,b.x,b.y,ev);ev.push({k:p.hp<=0?'smash':face?'boing':'crack',t:p.k,n,...hit})}}}
  if(b.crk&&b.ht===S.t&&S.t>b.ck&&b.hv>265){crackBall(S,b,ev);if(!S.balls.includes(b))return}
  // Nothing may hold a ball for long: if it has barely moved for two seconds the table shakes it free.
  if(Math.hypot(b.x-b.ax,b.y-b.ay)>42){b.ax=b.x;b.ay=b.y;b.at=S.t}
- if(S.t-b.at>2){b.at=S.t;b.vy=-340;b.vx=(rnd(S)-.5)*420;ev.push({k:'tilt',x:b.x,y:b.y});for(const p of S.pieces){if(p.k==='magnet')p.cd=S.t+1.5;if(isLine(p)){const[x,y]=near(b.x,b.y,ends(p));if(Math.hypot(b.x-x,b.y-y)<b.r+16)p.hp-=40}}}
+ if(S.t-b.at>2){b.at=S.t;b.vy=-340;b.vx=(rnd(S)-.5)*420;ev.push({k:'tilt',x:b.x,y:b.y});for(const p of S.pieces){if(p.k==='magnet'){p.cd=S.t+1.5;if(late(S)&&Math.hypot(b.x-p.x,b.y-p.y)<b.r+34)p.hp=0}if(isLine(p)){const[x,y]=near(b.x,b.y,ends(p));if(Math.hypot(b.x-x,b.y-y)<b.r+16)p.hp-=40}}}
  if(b.y>H+25){gone(S,b);ev.push({k:'out',left:S.balls.length})}}
 function step(S,ev){G=S.mod==='moon'?190:300;S.t+=DT;NOW=S.t;S.goo=S.goo.filter(o=>S.t-o.b<5);
  if(S.balls.some(b=>!b.hold))S.heat=Math.max(0,S.heat-.4*DT);
@@ -176,7 +179,7 @@ function step(S,ev){G=S.mod==='moon'?190:300;S.t+=DT;NOW=S.t;S.goo=S.goo.filter(
  for(let i=0;i<S.balls.length;i++)for(let j=i+1;j<S.balls.length;j++){const a=S.balls[i],b=S.balls[j];if(a.hold||b.hold)continue;let x=b.x-a.x,y=b.y-a.y,d=Math.hypot(x,y)||1,o=a.r+b.r-d;if(o<=0)continue;x/=d;y/=d;a.x-=x*o/2;a.y-=y*o/2;b.x+=x*o/2;b.y+=y*o/2;const v=(a.vx-b.vx)*x+(a.vy-b.vy)*y;if(v>0){a.vx-=v*x;a.vy-=v*y;b.vx+=v*x;b.vy+=v*y;if(v>80)ev.push({k:'clack',x:a.x+x*a.r,y:a.y+y*a.r})}}
  S.pieces=S.pieces.filter(p=>p.hp>0);
  if(!S.huts.some(h=>h.hp>0)){S.phase='lost';S.balls=[];ev.push({k:'lost'});return}
- if(S.t>40)S.flips=0;if(S.t>56)S.balls=[];
+ if(S.t>OVER&&S.t-DT<=OVER){S.flips=0;ev.push({k:'overtime'})}if(S.t>75)S.balls=[];
  if(!S.balls.length)done(S,ev)}
 function done(S,ev){if(bossFor(S.round)&&S.t>.5){S.score+=1000;S.scrap+=8;ev.push({k:'bossdown'})}S.score+=50*S.huts.filter(h=>h.hp>0).length;S.round++;S.phase='build';S.scrap+=(S.mod==='rich'?0:INCOME)*S.huts.filter(h=>h.hp>0).length;settleFolk(S);
  S.pieces=S.pieces.filter(p=>p.k!=='mud'&&p.k!=='magnet'||--p.hp>0);for(const p of S.pieces)if(isLine(p))p.hp=Math.min(FULL,p.hp+Math.max(8,25-S.round));aim(S);ev.push({k:'drain'})}

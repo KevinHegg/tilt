@@ -5,7 +5,8 @@
 - `js/rules.js` stays pure: no drawing, no DOM, no `Math.random`, no `Date`. All chance comes from `rnd(S)`. The daily table and the look-ahead (`predict`) depend on it.
 - Adding or reordering `rnd(S)` calls changes today's daily table for people mid-day. Ship such changes knowingly.
 - Changing the shape of a saved game: raise `v` in `newGame` and in `boot`.
-- Player progress lives in `localStorage` under `tilt-life`. Never rename it or drop fields.
+- Player progress lives in `localStorage` under `tilt-life`, and the game in progress under `tilt-game`. Never rename them or drop fields.
+- Keeping the ball in play must never be the best way to score. `OVER`, `PAYS` and `late` in `rules.js` see to that, and a test guards it.
 - Performance: the painted table is drawn once on `#bg`. Anything drawn every frame goes through `stamp()` where it can. Avoid `shadowBlur`, `filter` and blend modes in the frame loop.
 - `js/config.js` holds public values only. Never commit a Supabase secret key.
 - Before calling anything done, run `node --test 'tests/*.test.cjs' ` and play one game at 390 px wide.
