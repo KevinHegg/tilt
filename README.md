@@ -4,7 +4,7 @@ Reverse pinball. You live on a pinball table, the machine wants the ball in play
 
 **Play:** https://kevinhegg.github.io/tilt/
 
-- Build silly machines, brace your rabbits, fire plunger darts and nudge the table (not too hard).
+- Build silly machines, brace your rabbits, fire darts, harpoons and lit fuses, and nudge the table (not too hard).
 - **Today's table:** one shared challenge a day with a twist, and its own score board.
 - **Missions** earn stars, and stars unlock new balls.
 

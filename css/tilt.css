@@ -30,12 +30,12 @@ main{flex:1;min-height:0;position:relative}
 #edit:has(#turn:not([hidden])) #mode{grid-row:2;grid-column:2}#edit:has(#mode:not([hidden])) #turn{grid-row:1;grid-auto-flow:column}
 #edit #sell{grid-column:3;font-size:15px}#edit #ok{grid-column:3;background:radial-gradient(circle at 50% 30%,#fff3b0,#ffc629 45%,#f08a1a);color:var(--ink);font:400 16px "Bowlby One",Impact,sans-serif}
 #tray #go.held{background:radial-gradient(circle at 50% 30%,#ffd0e0,#ff5a90 50%,#c8205a)}#tray #go small{font:800 13px Nunito,sans-serif;display:block}
-#play{display:grid;grid-template-columns:repeat(3,40px) repeat(3,minmax(0,1fr));grid-template-rows:1.25fr 1fr;height:var(--th);gap:6px}
+#play{display:grid;grid-template-columns:repeat(3,36px) repeat(4,minmax(0,1fr));grid-template-rows:1.25fr 1fr;height:var(--th);gap:6px}
 #play .n:active{background:#d23a26}#play .n svg{width:26px;height:26px}
 #stat{grid-column:1/4;display:grid;align-content:center;justify-items:center;gap:5px;font-size:13px}
-#stat i{display:block;width:112px;height:11px;border-radius:6px;background:var(--ink);overflow:hidden}#heat{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffc629,#ff5a3c);background-size:112px}
-#nl{grid-column:1}#nu{grid-column:2}#nr{grid-column:3}#dart{grid-column:4}#harp{grid-column:5}#slow{grid-column:6}
-#play .n{grid-row:1}#play #stat{grid-row:2}#play .gun{grid-row:1/3;gap:5px;font-size:13px;background:radial-gradient(circle at 50% 120%,#ff6a4daa,#0000 70%),linear-gradient(#7d1a1c,#4a0c14)}#play #harp{background:radial-gradient(circle at 50% 120%,#7fb4dcaa,#0000 70%),linear-gradient(#3a4a66,#1b2438)}.gun svg{width:54px;height:34px}.gun.out{opacity:.45}.gun b{font:800 13.5px/1.1 Nunito,sans-serif;color:#fff}
+#stat i{display:block;width:104px;height:11px;border-radius:6px;background:var(--ink);overflow:hidden}#heat{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffc629,#ff5a3c);background-size:112px}
+#nl{grid-column:1}#nu{grid-column:2}#nr{grid-column:3}#dart{grid-column:4}#harp{grid-column:5}#fuse{grid-column:6}#slow{grid-column:7}
+#play .n{grid-row:1}#play #stat{grid-row:2}#play .gun{grid-row:1/3;gap:5px;font-size:13px;background:radial-gradient(circle at 50% 120%,#ff6a4daa,#0000 70%),linear-gradient(#7d1a1c,#4a0c14)}#play #harp{background:radial-gradient(circle at 50% 120%,#7fb4dcaa,#0000 70%),linear-gradient(#3a4a66,#1b2438)}.gun svg{width:min(50px,94%);height:34px}.gun{position:relative}.gun em{position:absolute;right:5px;top:2px;font:800 15px Nunito,sans-serif;color:var(--sun)}#play #fuse{background:radial-gradient(circle at 50% 120%,#ffb52eaa,#0000 70%),linear-gradient(#3b3340,#17121d)}.gun.out{opacity:.45}.gun b{font:800 12.5px/1.1 Nunito,sans-serif;color:#fff}
 #play #slow{grid-row:1/3;position:relative;overflow:hidden;font-size:13.5px;font-weight:800;gap:3px;background:linear-gradient(#1b4f9e,#0f2350)}#slow canvas{width:52px;height:52px;position:relative}#hl{position:relative;color:#fff}
 #juice{position:absolute;inset:auto 0 0 0;height:0;background:#2f86d8}#play #slow.full{background:radial-gradient(circle at 50% 35%,#fff,#7fe3ff 45%,#1b7fe0);box-shadow:inset 0 0 0 3px #fff,0 0 22px 4px #7fe3ff;animation:call .55s ease-in-out infinite alternate;z-index:1;overflow:visible}#slow.full #juice{display:none}#slow.full #hl{color:var(--ink);font-size:15px}#play #slow.on{box-shadow:inset 0 0 0 3px #7fe3ff}
 @keyframes call{to{transform:scale(1.09) rotate(1.5deg)}}
@@ -71,5 +71,5 @@ main{flex:1;min-height:0;position:relative}
 #list div div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;align-items:center;padding:7px 0;font-size:15px;line-height:1.3}#list div div:first-child{padding-right:52px}#list canvas{width:62px;height:38px}#list strong{display:block;font-size:16px;color:var(--sun)}
 #go.call{animation:call 1s ease-in-out infinite alternate}@keyframes call{to{box-shadow:0 0 0 4px #fff1cf,0 0 26px 6px #ffc629}}
 #foot{padding-bottom:max(6px,env(safe-area-inset-bottom))}
-@media(max-width:350px){#bits canvas{translate:-6px 0}#bits span{font-size:12px}#play .gun{font-size:11.5px}}
+@media(max-width:350px){#bits canvas{translate:-6px 0}#bits span{font-size:12px}#play{grid-template-columns:repeat(3,31px) repeat(4,minmax(0,1fr))!important;gap:4px!important}#play .gun b,#play #hl{font-size:10.5px}#stat i{width:92px}}
 @media(prefers-reduced-motion:reduce){#go.call{animation:none;box-shadow:0 0 0 4px #fff1cf}}

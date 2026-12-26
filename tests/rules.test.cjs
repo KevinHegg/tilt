@@ -1,7 +1,7 @@
 // node --test 'tests/*.test.cjs'
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const src = fs.readFileSync(path.join(__dirname, '../js/rules.js'), 'utf8');
-const R = vm.runInNewContext("Math.random = () => { throw Error('rules must not use Math.random'); };" + src + ';({newGame,launch,step,hash,setPrices,TWISTS,HP,fits})');
+const R = vm.runInNewContext("Math.random = () => { throw Error('rules must not use Math.random'); };" + src + ';({newGame,launch,step,hash,setPrices,TWISTS,HP,fits,ball,step,shootDart,TUR,FUSE})');
 const play = (S, balls = 4) => {
   let still = 0, n = 0;
   while (S.phase === 'build' && n++ < balls) {
@@ -55,4 +55,29 @@ test('a wall of boards or a shelf of magnets cannot keep the ball up until the t
     }
     assert.ok(timedOut / balls < .1, `${k}: ${timedOut} of ${balls} timed out`);
   }
+});
+const put = (S, k, x, y, o) => { const p = { id: S.nid++, k, x, y, a: 20, hp: R.HP[k], br: -9, cd: -9, im: -9, ...o }; S.pieces.push(p); return p; };
+test('a trapdoor swallows most balls that cross it, lasts several, and only two fit', () => {
+  let ate = 0, tries = 0;
+  for (const dx of [-24, -12, 0, 12, 24]) for (const vy of [60, 160, 260]) {
+    const S = R.newGame(4), t = put(S, 'trap', 265, 420); R.launch(S, .5); S.t = 2; tries++;
+    S.balls = [R.ball(S, { x: 265 + dx, y: 350, vx: 0, vy, r: 14 })];
+    const ev = []; for (let i = 0; i < 120 && S.phase === 'play'; i++) R.step(S, ev);
+    if (ev.some(e => e.k === 'trapped')) { ate++; assert.equal(t.hp, R.HP.trap - 1); }
+  }
+  assert.ok(ate / tries > .75, `${ate} of ${tries}`);
+  const S = R.newGame(4); put(S, 'trap', 265, 560); put(S, 'trap', 265, 330);
+  assert.equal(R.fits(S, { id: 99, k: 'trap', x: 120, y: 300, a: 0 }), false);
+  assert.equal(R.fits(S, { id: 99, k: 'mud', x: 120, y: 300, a: 0 }), true);
+});
+test('a fuse dart lights the ball: a fresh one breaks, a cracked one is destroyed, and near huts are hurt', () => {
+  const blow = (crk, y) => {
+    const S = R.newGame(4); R.launch(S, .5); S.t = 2; S.balls = [R.ball(S, { x: 265, y, vx: 0, vy: -120, r: 14 })]; S.balls[0].crk = crk;
+    const ev = []; assert.ok(R.shootDart(S, 0, ev, 'fuse')); assert.equal(R.shootDart(S, 0, ev, 'fuse'), false);
+    for (let i = 0; i < 100 && !S.balls[0].fz; i++) R.step(S, ev); assert.ok(S.balls[0].fz > S.t);
+    S.balls[0].y = y; S.balls[0].x = 265; S.balls[0].fz = S.t; const hut = S.huts[1].hp; R.step(S, ev);
+    return { n: S.balls.length, hurt: hut - S.huts[1].hp, ev };
+  };
+  const fresh = blow(0, 440), done = blow(2, 440), high = blow(2, 300);
+  assert.equal(fresh.n, 2); assert.ok(fresh.hurt > 5); assert.ok(done.ev.some(e => e.k === 'kaboom' && e.dead)); assert.ok(high.hurt <= 0);
 });
