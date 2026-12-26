@@ -1,7 +1,7 @@
 // node --test 'tests/*.test.cjs'
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const src = fs.readFileSync(path.join(__dirname, '../js/rules.js'), 'utf8');
-const R = vm.runInNewContext("Math.random = () => { throw Error('rules must not use Math.random'); };" + src + ';({newGame,launch,step,hash,setPrices,TWISTS,HP,fits,ball,step,shootDart,TUR,FUSE})');
+const R = vm.runInNewContext("Math.random = () => { throw Error('rules must not use Math.random'); };" + src + ';({newGame,launch,step,hash,setPrices,TWISTS,HP,fits,ball,step,shootDart,TUR,FUSE,FORTS,THEMES,COST,OWN,HOLE,PORTY,mark,undo,boost,boostable,bprice,offered,packUp,moveIn,worth,full,lv})');
 const play = (S, balls = 4) => {
   let still = 0, n = 0;
   while (S.phase === 'build' && n++ < balls) {
@@ -29,7 +29,7 @@ test('a daily table is the same for everyone, and differs by day', () => {
   assert.equal(key('2026-12-24'), key('2026-12-24'));
   assert.notEqual(key('2026-12-24'), key('2026-12-25'));
 });
-test('every twist plays through and never leaves a ball stuck', () => {
+test('every themed table plays through and never leaves a ball stuck', () => {
   for (const t of [{ k: '' }, ...R.TWISTS]) for (let s = 1; s <= 6; s++) {
     const S = R.newGame(s, t.k ? 'd' + s : '', t.k); R.setPrices(S);
     assert.ok(play(S) < 4, t.k + ' ball moved on');
@@ -80,4 +80,33 @@ test('a fuse dart lights the ball: a fresh one breaks, a cracked one is destroye
   };
   const fresh = blow(0, 440), done = blow(2, 440), high = blow(2, 300);
   assert.equal(fresh.n, 2); assert.ok(fresh.hurt > 5); assert.ok(done.ev.some(e => e.k === 'kaboom' && e.dead)); assert.ok(high.hurt <= 0);
+});
+const each = f => { R.FORTS.forEach((o, i) => f(o.k, R.newGame(1, '', '', i))); for (const t of R.THEMES) for (const l of [0, 1]) f(t.k + l, R.newGame(1, 'd', t.k, l)); };
+test('every fort and themed table starts legal', () => each((k, S) => {
+  assert.ok(S.pieces.length >= 5, k);
+  for (const p of S.pieces) assert.ok(R.fits(S, p), `${k}: ${p.k} at ${p.x},${p.y}`);
+}));
+test('one move a ball: boosting uses it up, undo gives it back, and launching clears it', () => {
+  const S = R.newGame(3, '', '', 1); S.scrap = 40; const p = S.pieces[0], q = S.pieces[1];
+  assert.ok(R.boost(S, p)); assert.equal(R.lv(p), 2); assert.equal(S.scrap, 40 - R.COST[p.k]);
+  assert.equal(R.boostable(S, q), false); assert.equal(R.bprice(S, p), R.COST[p.k] * 2);
+  assert.ok(R.undo(S)); assert.equal(S.scrap, 40); assert.equal(R.lv(S.pieces[0]), 1); assert.equal(R.undo(S), false);
+  R.mark(S, 'move', 1); R.launch(S, .5); assert.equal(S.mv, null);
+});
+test('a fort you build is packed up and moved in unchanged, and bad pieces are left out', () => {
+  const A = R.newGame(1, '', '', 4), kit = JSON.parse(JSON.stringify(R.packUp(A))), B = R.moveIn(R.newGame(2), kit);
+  assert.equal(JSON.stringify(R.packUp(B).map(p => [p.k, p.x, p.y, p.a])), JSON.stringify(kit.map(p => [p.k, p.x, p.y, p.a])));
+  assert.ok(R.worth(B) <= R.OWN); const twins = B.pieces.filter(p => p.pair); assert.equal(twins.length, 2); assert.equal(twins[0].pair, twins[1].pair);
+  assert.equal(R.moveIn(R.newGame(2), [{ k: 'crate', x: 265, y: 330, a: 0 }, { k: 'mud', x: 265, y: 330, a: 0 }]).pieces.length, 1);
+});
+test('the top hole takes turns, and spare ammo stays for the next ball', () => {
+  const S = R.newGame(5), got = [];
+  R.launch(S, .5);
+  for (let n = 0; n < 4; n++) {
+    S.t = 3; S.balls = [R.ball(S, { x: R.HOLE.x, y: R.HOLE.y, vx: 0, vy: 0, r: 12 })]; const ev = []; R.step(S, ev);
+    got.push(ev.map(e => e.k).find(k => ['ammo', 'limpet', 'boost'].includes(k)));
+  }
+  assert.deepEqual(got, ['ammo', 'limpet', 'boost', 'ammo']); assert.equal(S.harps, 4); assert.equal(S.fuses, 3);
+  S.balls = [R.ball(S, { x: 265, y: 720, vx: 0, vy: 300, r: 12 })]; for (let i = 0; i < 400 && S.phase === 'play'; i++) R.step(S, []);
+  assert.equal(S.phase, 'build'); assert.equal(S.harps, 4); assert.equal(S.fuses, 3);
 });

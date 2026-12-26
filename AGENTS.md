@@ -8,6 +8,8 @@
 - Player progress lives in `localStorage` under `tilt-life`, and the game in progress under `tilt-game`. Never rename them or drop fields.
 - Keeping the ball in play must never be the best way to score. `OVER`, `PAYS` and `late` in `rules.js` see to that, and a test guards it.
 - Performance: the painted table is drawn once on `#bg`. Anything drawn every frame goes through `stamp()` where it can. Avoid `shadowBlur`, `filter` and blend modes in the frame loop.
+- One move a ball is the heart of the build phase: go through `mark`, `undo` and `boost` in `rules.js`. Do not bring back selling or free rearranging (building your own fort, `S.draft`, is the exception).
+- Forts are `FORTS` and daily tables are `THEMES`. After changing a layout, a price or a piece's size, run the tests: they check that every layout is legal.
 - `js/config.js` holds public values only. Never commit a Supabase secret key.
 - `index.html` loads each file with a `?v=` stamp. Change the stamp of any file you change, or phones may mix old and new files for a while.
 - Before calling anything done, run `node --test 'tests/*.test.cjs' ` and play one game at 390 px wide.
