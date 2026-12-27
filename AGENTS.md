@@ -11,7 +11,7 @@
 - One move a ball is the heart of the build phase: go through `mark`, `undo` and `boost` in `rules.js`. Do not bring back selling or free rearranging (building your own fort, `S.draft`, is the exception).
 - Forts are `FORTS` and daily tables are `THEMES`. After changing a layout, a price or a piece's size, run the tests: they check that every layout is legal.
 - Links people have shared must keep working. Do not reorder `KINDS`, change the `zip` format or lower `OWN` without a new link key.
-- Saved boards live in `L.boards` inside `tilt-life`. `L.own` is the older single board and is read once.
+- Your one saved board is the entry in `L.boards` (inside `tilt-life`) whose id is `L.slot`; go through `slot` and `keepBoard`. Other entries are left from when the game kept eight: leave them alone. `L.own` is older still and is read once.
 - `js/config.js` holds public values only. Never commit a Supabase secret key.
 - `index.html` loads each file with a `?v=` stamp. Change the stamp of any file you change, or phones may mix old and new files for a while.
 - Before calling anything done, run `node --test 'tests/*.test.cjs' ` and play one game at 390 px wide.
