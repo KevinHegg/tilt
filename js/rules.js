@@ -1,6 +1,6 @@
 // Pure game rules: no drawing, no Math.random, so the same seed and taps always replay the same.
 const W=568,H=710,TW=530,CX=265,LX=536,DT=1/120,FULL=100;
-const COST={board:3,mud:2,magnet:5,whirl:6,portal:7,glue:4,mine:5,cracker:4,trap:8,maw:15};
+const COST={board:4,mud:2,magnet:5,whirl:6,portal:7,glue:4,mine:5,cracker:4,trap:8,maw:15};
 // Uses: boards wear by impact; mud and magnets last balls; whirlpools and portals last trips; traps last meals.
 // Glue bombs and mines go off once a ball and re-arm for the next one (off marks one that is spent).
 const HP={board:100,mud:7,magnet:8,whirl:9,portal:5,glue:4,mine:3,cracker:6,trap:3,maw:4},WEAR=0.45,LVL=3;
@@ -20,13 +20,15 @@ const FORTS=[
  {k:'pull',t:'Magnetic',d:'Bend it away from home.',f:[['magnet',118,330],['magnet',412,330],['mud',265,330],['trap',265,560],['board',202,430,340],['board',328,430,20]]},
  {k:'twist',t:'Twisty',d:'Send it back where it came from.',f:[['whirl',150,340],['whirl',380,340],['portal',265,330,90,72,260,0],['board',202,430,340],['board',328,430,20]]}];
 // Your own fort: spend OWN scrap before the first ball. It is kept as a plain list and moved in again next time.
-const OWN=35,packUp=S=>S.pieces.map(({k,x,y,a,lvl,pair,pull,back})=>({k,x,y,a,lvl,pair,pull,back}));
+const OWN=38,packUp=S=>S.pieces.map(({k,x,y,a,lvl,pair,pull,back})=>({k,x,y,a,lvl,pair,pull,back}));
 const NUDGE=[[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7],[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]];
 // A board as a short code for a link: eleven characters a piece. Reading one never trusts it: moveIn and OWN still decide.
 const KINDS=['board','mud','magnet','whirl','portal','glue','mine','cracker','trap'];
 const zip=list=>{const t={};let n=0;return list.map(p=>{const v=(p.lvl||1)-1|(p.pull?4:0)|(p.back?8:0),z=p.pair?t[p.pair]??=++n:0,c=(v,l)=>Math.max(0,Math.round(v)).toString(36).padStart(l,'0').slice(-l);return KINDS.indexOf(p.k)+c(p.x*10,3)+c(p.y*10,3)+c((((p.a||0)%360)+360)%360*2,2)+c(v,1)+c(z,1)}).join('')};
-function unzip(code){const out=[];if(!/^([0-8][0-9a-z]{10}){1,40}$/.test(code||''))return out;for(let i=0;i<code.length;i+=11){const n=(a,b)=>parseInt(code.slice(i+a,i+b),36),v=n(9,10),k=KINDS[+code[i]];out.push({k,x:n(1,4)/10,y:n(4,7)/10,a:n(7,9)/2%360,lvl:k==='trap'&&(v&3)===2?3:1,pull:!!(v&4),back:!!(v&8),...(n(10,11)?{pair:'z'+n(10,11)}:{})})}return worth({pieces:out})<=OWN?out:[]}
+function unzip(code){const out=[];if(!/^([0-8][0-9a-z]{10}){1,40}$/.test(code||''))return out;for(let i=0;i<code.length;i+=11){const n=(a,b)=>parseInt(code.slice(i+a,i+b),36),v=n(9,10),k=KINDS[+code[i]];out.push({k,x:n(1,4)/10,y:n(4,7)/10,a:n(7,9)/2%360,lvl:k==='trap'&&(v&3)===2?3:1,pull:!!(v&4),back:!!(v&8),...(n(10,11)?{pair:'z'+n(10,11)}:{})})}return fair(out)?out:[]}
 function moveIn(S,list){const twin={};for(const o of list||[]){const p={...o,id:S.nid++,star:0,br:-9,cd:-9,im:-9};if(!(p.k in COST)||p.pair&&list.filter(e=>e.pair===o.pair).length!==2)continue;if(p.pair)p.pair=twin[o.pair]??=p.id;p.hp=full(p);const{x,y}=p;for(const[u,v]of NUDGE){p.x=x+u;p.y=y+v;if(fits(S,p)){S.pieces.push(p);break}}}S.pieces=S.pieces.filter(p=>!p.pair||S.pieces.some(o=>o!==p&&o.pair===p.pair));return S}
+// Boards built or shared while a springboard cost 3 and the budget was 35 stay good.
+const fair=list=>worth({pieces:list})<=OWN||worth({pieces:list})-list.filter(p=>p.k==='board').length<=35;
 const worth=S=>S.pieces.reduce((n,p)=>n+(p.k==='trap'&&lv(p)>2?COST.maw:COST[p.k])/(p.pair?2:1),0);
 // A themed table a day, the same for everybody: one star piece, a short tray to add from, and a house rule.
 const V=(l,s=1)=>l.flatMap(e=>e[1]===265?[e]:[e,[e[0],530-e[1],e[2],e[3]===undefined?undefined:(540-e[3])%360]]);
@@ -87,7 +89,7 @@ function touch(b,x,y,rad,e,rub=0){let nx=b.x-x,ny=b.y-y,d=Math.hypot(nx,ny);if(d
 function atLeast(b,h,s){if(b.limps?.length)s*=.72;const v=b.vx*h.nx+b.vy*h.ny;if(v<s){b.vx+=(s-v)*h.nx;b.vy+=(s-v)*h.ny}}
 // Chain: how many different machines have been touched this ball. Multiball doubles it.
 const chain=S=>Math.max(1,Math.min(10,S.links||0)),times=S=>late(S)?1:chain(S)*(S.balls.length>1?2:1)*(S.mod==='heavy'||S.mod==='turbo'?2:1);
-function use(S,p,pts){const id=p.pair?'p'+p.pair:p.id;if(p.k!=='hut'&&!S.used.includes(id)){S.used.push(id);const c=(S.kinds??={})[p.k]=(S.kinds[p.k]||0)+1;if(c<=3||p.k===S.star){S.links=(S.links||0)+1;S.juice=Math.min(1,S.juice+.08);S.top=Math.max(S.top,S.links)}}const n=(S.paid??={})[id]=(S.paid[id]||0)+1;if(n<=PAYS)S.score+=pts*(p.k===S.star?2:1)*times(S)}
+function use(S,p,pts){const id=p.pair?'p'+p.pair:p.id;if(p.k!=='hut'&&!S.used.includes(id)){S.used.push(id);const c=(S.kinds??={})[p.k]=(S.kinds[p.k]||0)+1;if(c<=3||p.k===S.star){S.links=(S.links||0)+1;S.juice=Math.min(1,S.juice+.08);S.top=Math.max(S.top,S.links)}}const n=(S.paid??={})[id]=(S.paid[id]||0)+1;const w=n<=PAYS?pts*(p.k===S.star?2:1)*times(S):0;S.score+=w;return w}
 const harm=(S,b,v)=>Math.max(0,v-55)*HURT*mass(S.round+(S.mod==='heavy'?3:0))*b.pw*(1+.25*Math.min(2,b.limps.length))*(hotBall(S,b)?HOT:1)*(1+.5*S.last)*boil(S);
 function flipK(S,i){const u=S.t-S.sw[i];return u<0||u>.3?0:u<.05?u/.05:u<.12?1:1-(u-.12)/.18}
 function flipSeg(S,i){const k=flipK(S,i);return i?[362,642,298+k*4,668-k*52]:[168,642,232-k*4,668-k*52]}
@@ -130,15 +132,22 @@ const BEDS=3,MEND=.45,REST_MEND=4,INCOME=2;
 const bed=(S,f)=>{const h=S.huts.find(h=>h.id===f.home);if(h.hp>0&&h.n<BEDS)return h;return S.huts.filter(h=>h.hp>0&&h.n<BEDS).sort((a,b)=>Math.hypot(a.x-f.x,a.y-f.y)-Math.hypot(b.x-f.x,b.y-f.y))[0]};
 function toss(S,f,dx,dy){const d=Math.hypot(dx,dy)||1,v=95+rnd(S)*70;f.s='fly';f.t=0;f.vx=dx/d*v+(rnd(S)-.5)*60;f.vy=dy/d*v+(rnd(S)-.5)*60}
 function evict(S,h,x,y,ev){if(h.n<1)return;h.n--;const f={id:S.nid++,x:h.x,y:h.y,home:h.id,c:h.c};toss(S,f,h.x-x,h.y-y);S.folk.push(f);ev.push({k:'evict',x:h.x,y:h.y})}
+// Two rabbits hold up each springboard. When it gives out they run to the hut in the worst shape, patch it, and move in if there is a bed.
+// Not once the ball is boiling: a wall of boards must never be a way to keep the ball up.
+const PATCH=10,HELPV=78;
+function free2(S,p,ev){if(late(S))return;const a=p.a*Math.PI/180;for(const s of[-1,1]){const f={id:S.nid++,x:p.x-Math.sin(a)*18+Math.cos(a)*s*14,y:p.y+Math.cos(a)*18+Math.sin(a)*s*14,home:'',c:(p.id+(s>0))%4,help:1};toss(S,f,s,-.4);f.vx*=.6;f.vy*=.6;S.folk.push(f)}ev.push({k:'freed',x:p.x,y:p.y})}
+const needy=(S,f)=>{let h=S.huts.find(h=>h.id===f.to&&h.hp>0);if(!h){h=S.huts.filter(h=>h.hp>0).sort((a,b)=>Math.round(a.hp/8)-Math.round(b.hp/8)||a.n-b.n||Math.hypot(a.x-f.x,a.y-f.y)-Math.hypot(b.x-f.x,b.y-f.y))[0];f.to=h?.id}return h};
+const lend=(h,f)=>{h.hp=Math.min(FULL,h.hp+PATCH);f.gone=1;return h.n<BEDS?(h.n++,true):false};
 function folk(S,ev){for(const h of S.huts){if(h.hp<=0){if(h.n)while(h.n)evict(S,h,h.x+rnd(S)-.5,h.y+rnd(S)-.5,ev)}else if(h.hp<FULL)h.hp=Math.min(FULL,h.hp+h.n*MEND*DT)}
- for(const f of S.folk){f.t+=DT;if(f.s==='fly'){f.x+=f.vx*DT;f.y+=f.vy*DT;if(f.t>.75){f.s='daze';f.t=0}}
+ for(const f of S.folk){f.t+=DT;if(f.s==='fly'){f.x+=f.vx*DT;f.y+=f.vy*DT;if(f.t>.75){f.s=f.help&&!f.hurt?'walk':'daze';f.t=0}}
   else if(f.s==='daze'){if(f.t>1.1){f.s='walk';f.t=0}}
+  else if(f.help){const h=needy(S,f);if(h){const x=h.x-f.x,y=h.y+14-f.y,d=Math.hypot(x,y);if(d<12){const stay=lend(h,f);ev.push({k:'helped',x:h.x,y:h.y,stay})}else{f.x+=x/d*HELPV*DT;f.y+=y/d*HELPV*DT}}}
   else{const h=bed(S,f);if(h){const x=h.x-f.x,y=h.y+14-f.y,d=Math.hypot(x,y);if(d<12){h.n++;f.gone=1;ev.push({k:'home',x:h.x,y:h.y,moved:h.id!==f.home})}else{f.x+=x/d*46*DT;f.y+=y/d*46*DT}}}
   f.x=Math.max(32,Math.min(TW-32,f.x));f.y=Math.max(105,Math.min(Math.min(620,642-Math.max(0,Math.abs(f.x-CX)-97)*.442),f.y));
-  if(f.s!=='fly')for(const b of S.balls)if(!b.hold&&Math.hypot(b.x-f.x,b.y-f.y)<b.r+8){toss(S,f,b.vx+(f.x-b.x)*6,b.vy+(f.y-b.y)*6);ev.push({k:'bowl',x:f.x,y:f.y});break}}
+  if(f.s!=='fly')for(const b of S.balls)if(!b.hold&&Math.hypot(b.x-f.x,b.y-f.y)<b.r+8){toss(S,f,b.vx+(f.x-b.x)*6,b.vy+(f.y-b.y)*6);f.hurt=1;ev.push({k:'bowl',x:f.x,y:f.y});break}}
  if(S.folk.some(f=>f.gone))S.folk=S.folk.filter(f=>!f.gone)}
 // Between balls everyone gets home, but only those who were already there did any mending.
-function settleFolk(S){for(const h of S.huts)if(h.hp>0)h.hp=Math.min(FULL,h.hp+h.n*REST_MEND);for(const f of S.folk){const h=bed(S,f);if(h)h.n++}S.folk=[]}
+function settleFolk(S){for(const h of S.huts)if(h.hp>0)h.hp=Math.min(FULL,h.hp+h.n*REST_MEND);for(const f of S.folk){if(f.help){const h=needy(S,f);if(h)lend(h,f)}else{const h=bed(S,f);if(h)h.n++}}S.folk=[]}
 function tag(S,n){if(!S.used.includes(n)){S.used.push(n);S.links=(S.links||0)+1;S.juice=Math.min(1,S.juice+.08);S.top=Math.max(S.top,S.links)}}
 function limpets(S,b,ev){for(const o of S.limps)if(S.t-o.b>.5&&Math.hypot(b.x-o.x,b.y-o.y)<b.r+LIMPR*.7){o.gone=1;b.limps.push({a:Math.atan2(o.y-b.y,o.x-b.x)-b.rot,hp:3+(rnd(S)<.5?1:0),im:S.t+.2});b.vx*=.5;b.vy*=.5;tag(S,'limpet');S.score+=20*times(S);ev.push({k:'cling',x:o.x,y:o.y})}
  if(S.limps.some(o=>o.gone))S.limps=S.limps.filter(o=>!o.gone);
@@ -154,8 +163,8 @@ function shootDart(S,a,ev,kind='dart'){const harp=kind==='harp'||kind===true,fz=
 const inWay=(S,x,y)=>BUMP.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+3)||S.huts.some(o=>o.hp>0&&Math.hypot(o.x-x,o.y-y)<o.r)||S.pieces.some(p=>{if(!isLine(p))return false;const[u,v]=near(x,y,ends(p));return Math.hypot(u-x,v-y)<10})
 function stepShots(S,ev){for(const d of S.shots){d.x+=d.vx*DT;d.y+=d.vy*DT;if(smashBoost(S,d.x,d.y,20,ev)&&!d.h){d.gone=1;continue}
   const b=S.balls.find(b=>!b.hold&&Math.hypot(b.x-d.x,b.y-d.y)<b.r+9);
-  if(b&&d.f){b.fz=S.t+FUSE;b.turbo=-9;d.gone=1;S.hits++;tag(S,'fuse');S.score+=40*times(S);ev.push({k:'lit',x:b.x,y:b.y})}
-  else if(b){const k=d.h?.05:.06;b.darts.push({a:Math.atan2(-d.vy,-d.vx)-b.rot,hp:d.h?4:2,t:S.t,h:d.h});b.vx=b.vx*.3+d.vx*k;b.vy=b.vy*.3+d.vy*k;b.w=(rnd(S)<.5?-1:1)*7;b.turbo=-9;d.gone=1;S.hits++;tag(S,d.h?'harpoon':'dart');S.score+=(d.h?50:30)*times(S);ev.push({k:d.h?'spear':'thunk',x:b.x,y:b.y});if(d.h)crackBall(S,b,ev)}
+  if(b&&d.f){b.fz=S.t+FUSE;b.turbo=-9;d.gone=1;S.hits++;tag(S,'fuse');S.score+=40*times(S);ev.push({k:'lit',x:b.x,y:b.y,w:40*times(S)})}
+  else if(b){const k=d.h?.05:.06;b.darts.push({a:Math.atan2(-d.vy,-d.vx)-b.rot,hp:d.h?4:2,t:S.t,h:d.h});b.vx=b.vx*.3+d.vx*k;b.vy=b.vy*.3+d.vy*k;b.w=(rnd(S)<.5?-1:1)*7;b.turbo=-9;d.gone=1;S.hits++;tag(S,d.h?'harpoon':'dart');S.score+=(d.h?50:30)*times(S);ev.push({k:d.h?'spear':'thunk',x:b.x,y:b.y,w:(d.h?50:30)*times(S)});if(d.h)crackBall(S,b,ev)}
   else if(d.x<16||d.x>TW-16||d.y<16){d.gone=1;ev.push({k:'dartmiss',x:d.x,y:d.y})}
   else if(!d.h&&!d.f&&inWay(S,d.x,d.y)){d.gone=1;ev.push({k:'blocked',x:d.x,y:d.y})}}S.shots=S.shots.filter(d=>!d.gone)}
 const clearTo=(S,x,y,gap)=>{const d=Math.hypot(x-TUR.x,y-TUR.y),u=(x-TUR.x)/d,v=(y-TUR.y)/d;for(let s=26;s<d-gap;s+=6)if(inWay(S,TUR.x+u*s,TUR.y+v*s))return false;return true};
@@ -191,7 +200,7 @@ function stepBall(S,b,ev){
  if(!b.iron&&S.goo.some(o=>Math.hypot(b.x-o.x,b.y-o.y)<o.r+b.r*.5)){b.vx*=Math.exp(-6*DT);b.vy+=(125-b.vy)*(1-Math.exp(-6*DT))}
  const sp=Math.hypot(b.vx,b.vy);const top=hotBall(S,b)?740:620;if(sp>top){b.vx*=top/sp;b.vy*=top/sp}
  const y0=b.y;b.x+=b.vx*DT;b.y+=b.vy*DT;
- if((y0-LANEY)*(b.y-LANEY)<0){const i=LANES.findIndex(x=>Math.abs(x-b.x)<30);if(i>=0){if(!S.shot){S.shot=1;if(i===S.skill){const n=200*times(S);S.score+=n;S.scrap+=1;S.loot+=1;S.juice=Math.min(1,S.juice+.35);ev.push({k:'skill',i,n})}}S.score+=10*times(S);if(!S.lit[i]){S.lit[i]=1;if(S.lit.every(Boolean)){S.lit=[0,0,0,0];const n=300*times(S);S.score+=n;S.scrap+=2;S.loot+=2;ev.push({k:'spell',n})}else ev.push({k:'lane',i})}else ev.push({k:'roll',i})}}
+ if((y0-LANEY)*(b.y-LANEY)<0){const i=LANES.findIndex(x=>Math.abs(x-b.x)<30);if(i>=0){const miss=!S.shot&&i!==S.skill;if(!S.shot){S.shot=1;if(i===S.skill){const n=200*times(S);S.score+=n;S.scrap+=1;S.loot+=1;S.juice=Math.min(1,S.juice+.35);ev.push({k:'skill',i,n})}}S.score+=10*times(S);if(!S.lit[i]){S.lit[i]=1;if(S.lit.every(Boolean)){S.lit=[0,0,0,0];const n=300*times(S);S.score+=n;S.scrap+=2;S.loot+=2;ev.push({k:'spell',n})}else ev.push({k:'lane',i,miss})}else ev.push({k:'roll',i,miss})}}
  for(const r of RAILS){const[x,y]=near(b.x,b.y,r);const h=touch(b,x,y,b.r,.45,.14);if(h&&h.v>90)ev.push({k:'rail',x,y,v:h.v})}
  // Slingshots: the rubber kickers above the flippers throw the ball back up the table.
  SLING.forEach((o,i)=>{const[x,y]=near(b.x,b.y,o),h=touch(b,x,y,b.r+5,.6);if(!h)return;if(h.v>18){atLeast(b,h,b.broken?170:300+90*b.bz);b.vx+=(rnd(S)-.5)*90;const pay=S.spay[i]>0?1:0;if(pay){S.spay[i]--;S.scrap++;S.loot++;S.score+=10*times(S)}ev.push({k:'sling',i,x,y,pay})}});
@@ -213,7 +222,7 @@ function stepBall(S,b,ev){
   const R=p.k==='hut'&&S.t<p.br?DOME:p.r||0;let x=p.x,y=p.y,rad=R+b.r,face=false;if(p.k==='board'){[x,y]=near(b.x,b.y,ends(p));rad=b.r+8;const a=p.a*Math.PI/180;face=(b.x-x)*Math.sin(a)-(b.y-y)*Math.cos(a)>rad*.35}
   const h=touch(b,x,y,rad,p.k==='hut'?.5:face?.9:.35,face?0:.14);if(!h)continue;
   const hit={x:x+h.nx*R,y:y+h.ny*R,p:p.id,b:b.id};
-  if(S.t<p.br){atLeast(b,h,430);p.im=S.t+.2;S.heaves++;S.juice=Math.min(1,S.juice+.2);use(S,p,25);p.cd=p.br;const n=Math.round(harm(S,b,h.v)*leak(S)*(p.k==='board'?S.mod==='tramp'?0:WEAR/(1+.6*(lv(p)-1)):1)+(late(S)&&p.k==='board'?12*boil(S):0));p.hp-=n;ev.push({k:'heave',n,...hit});if(p.hp<=0)ev.push({k:'smash',t:p.k,x:hit.x,y:hit.y})}
+  if(S.t<p.br){atLeast(b,h,430);p.im=S.t+.2;S.heaves++;S.juice=Math.min(1,S.juice+.2);const w=use(S,p,25);p.cd=p.br;const n=Math.round(harm(S,b,h.v)*leak(S)*(p.k==='board'?S.mod==='tramp'?0:WEAR/(1+.6*(lv(p)-1)):1)+(late(S)&&p.k==='board'?12*boil(S):0));p.hp-=n;ev.push({k:'heave',n,w,...hit});if(p.hp<=0)ev.push({k:'smash',t:p.k,x:hit.x,y:hit.y})}
   else{if(face&&!dark(S))atLeast(b,h,S.mod==='tramp'?520:430);
    if(S.t>p.im&&h.v>70){p.im=S.t+.25;const n=Math.max(1,Math.round(harm(S,b,h.v)*(p.k==='hut'?1:(face?.7:.85)*WEAR/(1+.6*(lv(p)-1)))+(late(S)&&p.k==='board'?12*boil(S):0)));p.hp-=n;if(p.k!=='hut')use(S,p,10);else if(p.hp>0&&n>5)evict(S,p,b.x,b.y,ev);ev.push({k:p.hp<=0?'smash':face?'boing':'crack',t:p.k,n,...hit})}}}
  if(b.crk&&b.ht===S.t&&S.t>b.ck&&b.hv>265){crackBall(S,b,ev);if(!S.balls.includes(b))return}
@@ -229,6 +238,7 @@ function step(S,ev){G=S.mod==='moon'?190:300;S.t+=DT;NOW=S.t;S.goo=S.goo.filter(
  if(S.mod==='mines')for(const p of S.pieces)if(p.off&&p.k==='mine'&&S.t>p.re){p.off=0;ev.push({k:'rearm',x:p.x,y:p.y})}
  folk(S,ev);if(S.shots.length)stepShots(S,ev);
  for(let i=0;i<S.balls.length;i++)for(let j=i+1;j<S.balls.length;j++){const a=S.balls[i],b=S.balls[j];if(a.hold||b.hold)continue;let x=b.x-a.x,y=b.y-a.y,d=Math.hypot(x,y)||1,o=a.r+b.r-d;if(o<=0)continue;x/=d;y/=d;a.x-=x*o/2;a.y-=y*o/2;b.x+=x*o/2;b.y+=y*o/2;const v=(a.vx-b.vx)*x+(a.vy-b.vy)*y;if(v>0){a.vx-=v*x;a.vy-=v*y;b.vx+=v*x;b.vy+=v*y;if(v>80)ev.push({k:'clack',x:a.x+x*a.r,y:a.y+y*a.r})}}
+ for(const p of S.pieces)if(p.hp<=0&&isLine(p))free2(S,p,ev);
  S.pieces=S.pieces.filter(p=>p.hp>0);
  if(!S.huts.some(h=>h.hp>0)){S.phase='lost';S.balls=[];ev.push({k:'lost'});return}
  if(S.t>OVER&&S.t-DT<=OVER){S.flips=0;ev.push({k:'overtime'})}if(S.t>75)S.balls=[];

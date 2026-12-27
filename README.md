@@ -4,11 +4,13 @@ Reverse pinball. You live on a pinball table, the machine wants the ball in play
 
 **Play:** https://kevinhegg.github.io/tilt/
 
-- Pick one of five forts, or build your own with 35 scrap. The game keeps one board of your own, which you can name, change and share.
+- Pick one of five forts, or build your own with 38 scrap. The game keeps one board of your own, which you can name, change and share.
 - After each ball you get **one move**: add a piece, boost one, move one, or save your scrap for something bigger.
 - Brace your rabbits, fire darts, harpoons and lit fuses, and nudge the table (not too hard).
 - Shots aim themselves, but you pick the moment: a light on the Dart button says whether the line is clear, and a dart fired at a hut is wasted.
 - With several balls, a shot goes for one with a clear line, then the one with the fewest darts in it, then the lowest.
+- Two rabbits hold up each springboard. When it breaks, they run to your worst hut, patch it and move in.
+- Lose all four huts and the machine wins. The scoreboard counts them.
 - The top hole takes turns dropping ammo, a limpet and a turbo. The picture inside shows what is next.
 - **Today's table:** a ready-made table with a theme, a star piece that scores double and a house rule. The same for everyone, with its own score board. Eight themes, two layouts each.
 - **Missions** earn stars, and stars unlock new balls.

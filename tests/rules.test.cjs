@@ -1,7 +1,7 @@
 // node --test 'tests/*.test.cjs'
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const src = fs.readFileSync(path.join(__dirname, '../js/rules.js'), 'utf8');
-const R = vm.runInNewContext("Math.random = () => { throw Error('rules must not use Math.random'); };" + src + ';({newGame,launch,step,hash,setPrices,TWISTS,HP,fits,ball,step,shootDart,TUR,FUSE,FORTS,THEMES,COST,OWN,HOLE,PORTY,mark,undo,boost,boostable,bprice,offered,packUp,moveIn,worth,full,lv,aimAt,brace,braceFor,DT,zip,unzip,copy})');
+const R = vm.runInNewContext("Math.random = () => { throw Error('rules must not use Math.random'); };" + src + ';({newGame,launch,step,hash,setPrices,TWISTS,HP,fits,ball,step,shootDart,TUR,FUSE,FORTS,THEMES,COST,OWN,HOLE,PORTY,mark,undo,boost,boostable,bprice,offered,packUp,moveIn,fair,worth,full,lv,aimAt,brace,braceFor,DT,zip,unzip,copy})');
 const play = (S, balls = 4) => {
   let still = 0, n = 0;
   while (S.phase === 'build' && n++ < balls) {
@@ -162,4 +162,20 @@ test('shots spread across several balls: a clear line first, then the fewest dar
   assert.equal(S.shots.length, 1); assert.equal(R.aimAt(S).id, S.balls[0].id, 'a dart in the air counts');
   S = table([265, 330], [202, 440]); hit(S.balls[0], 2); assert.equal(R.aimAt(S).id, S.balls[0].id, 'a clear line beats fewer darts');
   assert.equal(R.aimAt(S, 'harp').id, S.balls[1].id, 'nothing blocks a harpoon');
+});
+test('when a springboard breaks, its two rabbits run to the worst hut, patch it and move in', () => {
+  const S = R.newGame(3, '', '', 0); S.phase = 'play'; S.t = 2; const [a, , , d] = S.huts; d.hp = 40; a.hp = 70; d.n = 2; for (const h of S.huts) if (h !== d) h.n = 0;
+  S.balls = [R.ball(S, { x: 265, y: 144, vx: 0, vy: 0, r: 12, hold: { k: 'hole', t: 99, a: 0 } })];
+  S.pieces.find(p => p.k === 'board').hp = 0; const ev = []; for (let i = 0; i < 9 / R.DT; i++) R.step(S, ev);
+  assert.equal(ev.filter(e => e.k === 'freed').length, 1); const got = ev.filter(e => e.k === 'helped'); assert.equal(got.length, 2);
+  assert.deepEqual(got.map(e => e.stay).sort(), [false, true]); assert.equal(d.n, 3); assert.ok(d.hp > 60); assert.equal(a.n, 0); assert.equal(S.folk.length, 0);
+});
+test('doing nothing loses: huts fall by the fourth ball and nobody idles past the tenth', () => {
+  for (const f of [0, 1, 2, 3, 4]) { let four = 0, last = 0; for (let s = 1; s <= 20; s++) { const S = R.newGame(s * 31, '', '', f); let n = 0; while (S.phase !== 'lost' && n < 25) { play(S, 1); n++; if (n === 4) four += S.huts.filter(h => h.hp > 0).length; } last = Math.max(last, n); }
+    assert.ok(four / 20 < 3.2, `${R.FORTS[f].k}: ${four / 20} huts after four balls`); assert.ok(last <= 12, `${R.FORTS[f].k} idled to ball ${last}`); }
+});
+test('a board built when springboards cost less still opens from its link, and a richer one does not', () => {
+  const bar = (x, y, a) => ({ k: 'board', x, y, a }), old = [bar(89, 360, 340), bar(441, 360, 20), bar(202, 430, 340), bar(328, 430, 20), bar(150, 290, 20), bar(380, 290, 340), bar(265, 345, 0), bar(265, 440, 0), { k: 'trap', x: 265, y: 560, a: 0 }, { k: 'mud', x: 60, y: 300, a: 0 }];
+  assert.ok(R.worth({ pieces: old }) > R.OWN); assert.equal(R.unzip(R.zip(old)).length, old.length);
+  assert.equal(R.unzip(R.zip([...old, { k: 'whirl', x: 75, y: 520, a: 0 }])).length, 0);
 });
