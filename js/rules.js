@@ -159,9 +159,10 @@ function stepShots(S,ev){for(const d of S.shots){d.x+=d.vx*DT;d.y+=d.vy*DT;if(sm
   else if(d.x<16||d.x>TW-16||d.y<16){d.gone=1;ev.push({k:'dartmiss',x:d.x,y:d.y})}
   else if(!d.h&&!d.f&&inWay(S,d.x,d.y)){d.gone=1;ev.push({k:'blocked',x:d.x,y:d.y})}}S.shots=S.shots.filter(d=>!d.gone)}
 const clearTo=(S,x,y,gap)=>{const d=Math.hypot(x-TUR.x,y-TUR.y),u=(x-TUR.x)/d,v=(y-TUR.y)/d;for(let s=26;s<d-gap;s+=6)if(inWay(S,TUR.x+u*s,TUR.y+v*s))return false;return true};
+// With several balls: one with a clear line first, then the one carrying the fewest darts (counting any still in the air), then the lowest.
 function aimAt(S,kind='dart'){const v=kind==='harp'?HARPV:DARTV,T=copy(S),want=new Set(S.balls.filter(b=>!b.hold).map(b=>b.id)),ok=[];
- for(let n=1;n<110&&want.size&&T.phase==='play';n++){step(T,[]);for(const b of T.balls)if(want.has(b.id)&&!b.hold&&26+v*n*DT>=Math.hypot(b.x-TUR.x,b.y-TUR.y)-b.r*.5){want.delete(b.id);const a=Math.atan2(b.x-TUR.x,TUR.y-b.y);if(Math.abs(a)>1.45)continue;ok.push({a,x:b.x,y:b.y,id:b.id,lit:b.fz>T.t,shut:kind==='dart'&&!clearTo(S,b.x,b.y,b.r+9)})}}
- NOW=S.t;const now=id=>S.balls.find(b=>b.id===id).y;ok.sort((p,q)=>(kind==='fuse'?p.lit-q.lit:p.shut-q.shut)||now(q.id)-now(p.id));return ok[0]||{}}
+ for(let n=1;n<110&&want.size&&T.phase==='play';n++){step(T,[]);for(const b of T.balls)if(want.has(b.id)&&!b.hold&&26+v*n*DT>=Math.hypot(b.x-TUR.x,b.y-TUR.y)-b.r*.5){want.delete(b.id);const a=Math.atan2(b.x-TUR.x,TUR.y-b.y);if(Math.abs(a)>1.45)continue;ok.push({a,x:b.x,y:b.y,id:b.id,lit:b.fz>T.t,n:b.darts.length,shut:kind==='dart'&&!clearTo(S,b.x,b.y,b.r+9)})}}
+ NOW=S.t;const now=id=>S.balls.find(b=>b.id===id).y;ok.sort((p,q)=>(kind==='fuse'?p.lit-q.lit:p.shut-q.shut)||p.n-q.n||now(q.id)-now(p.id));return ok[0]||{}}
 // A stuck dart drags, wobbles and gets in the way. Its shaft bends against walls and never props the ball up:
 // each knock flicks the ball away from the wall, and after two knocks (or six seconds) the dart pops off.
 function dartDrag(S,b,ev){const n=b.darts.length;b.w+=((n?Math.sin(S.t*5)*7:b.vx/b.r)-b.w)*3*DT;b.rot+=b.w*DT;if(!n)return;

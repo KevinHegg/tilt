@@ -151,3 +151,15 @@ test('a shield saves a hut tapped up to half a second early, holds against a sec
     else { run(1); assert.ok(S.t > h.br); }
   }
 });
+test('shots spread across several balls: a clear line first, then the fewest darts, then the lowest', () => {
+  const table = (...at) => { const S = R.newGame(4); S.phase = 'play'; S.t = 2; S.darts = S.harps = 9; S.balls = at.map(([x, y]) => R.ball(S, { x, y, vx: 0, vy: 0, r: 12 })); return S; };
+  const hit = (b, n) => { for (let i = 0; i < n; i++) b.darts.push({ a: 0, hp: 9, t: 2 }); };
+  let S = table([240, 330], [290, 400]); const [hi, lo] = S.balls;
+  for (const k of ['dart', 'harp', 'fuse']) assert.equal(R.aimAt(S, k).id, lo.id, k + ': the lowest when they are even');
+  hit(lo, 1); for (const k of ['dart', 'harp', 'fuse']) assert.equal(R.aimAt(S, k).id, hi.id, k + ': the one with fewer');
+  hit(hi, 1); assert.equal(R.aimAt(S).id, lo.id, 'even again');
+  S = table([240, 330], [290, 400]); R.shootDart(S, R.aimAt(S).a, []); for (let i = 0; i < 6; i++) R.step(S, []);
+  assert.equal(S.shots.length, 1); assert.equal(R.aimAt(S).id, S.balls[0].id, 'a dart in the air counts');
+  S = table([265, 330], [202, 440]); hit(S.balls[0], 2); assert.equal(R.aimAt(S).id, S.balls[0].id, 'a clear line beats fewer darts');
+  assert.equal(R.aimAt(S, 'harp').id, S.balls[1].id, 'nothing blocks a harpoon');
+});
