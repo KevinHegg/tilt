@@ -1,7 +1,7 @@
 // node --test 'tests/*.test.cjs'
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const src = fs.readFileSync(path.join(__dirname, '../js/rules.js'), 'utf8');
-const R = vm.runInNewContext("Math.random = () => { throw Error('rules must not use Math.random'); };" + src + ';({newGame,launch,step,hash,setPrices,TWISTS,HP,fits,ball,step,shootDart,TUR,FUSE,FORTS,THEMES,COST,OWN,HOLE,PORTY,mark,undo,boost,boostable,bprice,offered,packUp,moveIn,worth,full,lv})');
+const R = vm.runInNewContext("Math.random = () => { throw Error('rules must not use Math.random'); };" + src + ';({newGame,launch,step,hash,setPrices,TWISTS,HP,fits,ball,step,shootDart,TUR,FUSE,FORTS,THEMES,COST,OWN,HOLE,PORTY,mark,undo,boost,boostable,bprice,offered,packUp,moveIn,worth,full,lv,aimAt,zip,unzip,copy})');
 const play = (S, balls = 4) => {
   let still = 0, n = 0;
   while (S.phase === 'build' && n++ < balls) {
@@ -109,4 +109,34 @@ test('the top hole takes turns, and spare ammo stays for the next ball', () => {
   assert.deepEqual(got, ['ammo', 'limpet', 'boost', 'ammo']); assert.equal(S.harps, 4); assert.equal(S.fuses, 3);
   S.balls = [R.ball(S, { x: 265, y: 720, vx: 0, vy: 300, r: 12 })]; for (let i = 0; i < 400 && S.phase === 'play'; i++) R.step(S, []);
   assert.equal(S.phase, 'build'); assert.equal(S.harps, 4); assert.equal(S.fuses, 3);
+});
+test('a shot that aims itself meets the ball, and says when a dart has no clear line', () => {
+  const kinds = { dart: 'thunk', harp: 'spear', fuse: 'lit' }, n = { dart: [0, 0], harp: [0, 0], fuse: [0, 0] }; let blocked = 0, stopped = 0;
+  for (let s = 1; s <= 25; s++) {
+    const S = R.newGame(s, '', '', s % 5); R.launch(S, .6);
+    for (let i = 1; S.phase === 'play' && i < 2400; i++) {
+      R.step(S, []); if (i % 190 || S.t < 1.5) continue;
+      for (const k in kinds) {
+        const before = JSON.stringify(S), z = R.aimAt(S, k); assert.equal(JSON.stringify(S), before, 'aiming changes nothing');
+        if (z.a === undefined) continue;
+        const T = R.copy(S), ev = []; T.darts = T.harps = T.fuses = 1; R.shootDart(T, z.a, ev, k);
+        for (let j = 0; j < 130 && T.shots.length && T.phase === 'play'; j++) R.step(T, ev);
+        const hit = ev.some(e => e.k === kinds[k]);
+        if (z.shut) { blocked++; stopped += hit ? 0 : 1; } else { n[k][0]++; n[k][1] += hit ? 1 : 0; }
+      }
+    }
+  }
+  for (const k in n) assert.ok(n[k][0] > 20 && n[k][1] / n[k][0] > .95, `${k}: ${n[k]}`);
+  assert.ok(blocked > 20 && stopped / blocked > .8, `${stopped} of ${blocked} blocked`);
+});
+test('a board survives the trip through a link, and a doctored link is refused', () => {
+  R.FORTS.forEach((f, i) => {
+    const kit = R.packUp(R.newGame(1, '', '', i)), back = R.moveIn(R.newGame(2), R.unzip(R.zip(kit)));
+    assert.equal(JSON.stringify(back.pieces.map(p => [p.k, p.x, p.y, p.a, !!p.pull, !!p.back])), JSON.stringify(kit.map(p => [p.k, p.x, p.y, p.a, !!p.pull, !!p.back])), f.t);
+  });
+  const trap = R.zip([{ k: 'trap', x: 265, y: 560, a: 0 }]);
+  for (const bad of ['', null, 'zzz', '<script>', trap.slice(1), trap.repeat(9)]) assert.equal(R.unzip(bad).length, 0);
+});
+test('a game starts with one fuse, and later ones come only from the top hole', () => {
+  const S = R.newGame(6); assert.equal(S.fuses, 1); S.fuses = 0; play(S, 1); assert.ok(S.fuses === Math.ceil(S.drops / 3));
 });

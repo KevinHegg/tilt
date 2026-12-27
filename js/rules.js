@@ -20,8 +20,13 @@ const FORTS=[
  {k:'pull',t:'Magnetic',d:'Bend it away from home.',f:[['magnet',118,330],['magnet',412,330],['mud',265,330],['trap',265,560],['board',202,430,340],['board',328,430,20]]},
  {k:'twist',t:'Twisty',d:'Send it back where it came from.',f:[['whirl',150,340],['whirl',380,340],['portal',265,330,90,72,260,0],['board',202,430,340],['board',328,430,20]]}];
 // Your own fort: spend OWN scrap before the first ball. It is kept as a plain list and moved in again next time.
-const OWN=25,packUp=S=>S.pieces.map(({k,x,y,a,lvl,pair,pull,back})=>({k,x,y,a,lvl,pair,pull,back}));
-function moveIn(S,list){const twin={};for(const o of list||[]){const p={...o,id:S.nid++,star:0,br:-9,cd:-9,im:-9};if(!(p.k in COST)||p.pair&&list.filter(e=>e.pair===o.pair).length!==2)continue;if(p.pair)p.pair=twin[o.pair]??=p.id;p.hp=full(p);if(fits(S,p))S.pieces.push(p)}S.pieces=S.pieces.filter(p=>!p.pair||S.pieces.some(o=>o!==p&&o.pair===p.pair));return S}
+const OWN=35,packUp=S=>S.pieces.map(({k,x,y,a,lvl,pair,pull,back})=>({k,x,y,a,lvl,pair,pull,back}));
+const NUDGE=[[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7],[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]];
+// A board as a short code for a link: eleven characters a piece. Reading one never trusts it: moveIn and OWN still decide.
+const KINDS=['board','mud','magnet','whirl','portal','glue','mine','cracker','trap'];
+const zip=list=>{const t={};let n=0;return list.map(p=>{const v=(p.lvl||1)-1|(p.pull?4:0)|(p.back?8:0),z=p.pair?t[p.pair]??=++n:0,c=(v,l)=>Math.max(0,Math.round(v)).toString(36).padStart(l,'0').slice(-l);return KINDS.indexOf(p.k)+c(p.x*10,3)+c(p.y*10,3)+c((((p.a||0)%360)+360)%360*2,2)+c(v,1)+c(z,1)}).join('')};
+function unzip(code){const out=[];if(!/^([0-8][0-9a-z]{10}){1,40}$/.test(code||''))return out;for(let i=0;i<code.length;i+=11){const n=(a,b)=>parseInt(code.slice(i+a,i+b),36),v=n(9,10),k=KINDS[+code[i]];out.push({k,x:n(1,4)/10,y:n(4,7)/10,a:n(7,9)/2%360,lvl:k==='trap'&&(v&3)===2?3:1,pull:!!(v&4),back:!!(v&8),...(n(10,11)?{pair:'z'+n(10,11)}:{})})}return worth({pieces:out})<=OWN?out:[]}
+function moveIn(S,list){const twin={};for(const o of list||[]){const p={...o,id:S.nid++,star:0,br:-9,cd:-9,im:-9};if(!(p.k in COST)||p.pair&&list.filter(e=>e.pair===o.pair).length!==2)continue;if(p.pair)p.pair=twin[o.pair]??=p.id;p.hp=full(p);const{x,y}=p;for(const[u,v]of NUDGE){p.x=x+u;p.y=y+v;if(fits(S,p)){S.pieces.push(p);break}}}S.pieces=S.pieces.filter(p=>!p.pair||S.pieces.some(o=>o!==p&&o.pair===p.pair));return S}
 const worth=S=>S.pieces.reduce((n,p)=>n+(p.k==='trap'&&lv(p)>2?COST.maw:COST[p.k])/(p.pair?2:1),0);
 // A themed table a day, the same for everybody: one star piece, a short tray to add from, and a house rule.
 const V=(l,s=1)=>l.flatMap(e=>e[1]===265?[e]:[e,[e[0],530-e[1],e[2],e[3]===undefined?undefined:(540-e[3])%360]]);
@@ -44,12 +49,12 @@ const HURT=0.115;
 // boards splinter, magnets cut out and the bonus drops to x1. One piece also pays only PAYS times a ball.
 const OVER=26,PAYS=5,late=S=>S.phase==='play'&&S.t>OVER,boil=S=>late(S)?1+(S.t-OVER)/5:1;
 const isLine=p=>p.k==='board',canBrace=p=>p.k==='hut'||p.k==='board',aimable=p=>p.k==='board'||p.k==='whirl'||p.k==='portal';
-const ballR=n=>Math.min(19,11+n*1.6),ballFlips=n=>Math.min(8,4+n),mass=n=>1+n*.15+n*n*.018+Math.max(0,n-13)**2*0.05;
+const ballR=n=>Math.min(19,11+n*1.6),ballFlips=n=>Math.min(8,4+n),mass=n=>1+n*.15+n*n*.018+Math.max(0,n-8)**2*.07;
 let NOW=0;
 function rnd(S){S.seed=(S.seed+0x6D2B79F5)|0;let t=Math.imul(S.seed^S.seed>>>15,1|S.seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
 function newGame(seed,day='',mod='',fort=-1){const S={v:13,seed,day,mod,round:0,phase:'build',drops:0,last:0,scrap:4,score:0,loot:0,heaves:0,hits:0,juice:.5,top:0,most:1,nid:1,t:0,balls:[],pieces:[],goo:[],limps:[],boosts:[],folk:[],used:[],lit:[0,0,0,0],sw:[-9,-9],
  huts:[[89,415],[202,486],[328,486],[441,415]].map(([x,y],i)=>({id:'h'+i,k:'hut',x,y,r:23,hp:FULL,n:2,c:i,br:-9,cd:-9,im:-9}))};if(mod==='rich')S.scrap=70;if(mod==='crowd')for(const h of S.huts)h.n=3;aim(S);if(mod==='limpet')for(let i=0;i<3;i++)spawnLimpet(S,[]);for(const l of S.limps)l.b=-9;const T=THEMES.find(t=>t.k===mod);if(T){S.star=T.star;S.tray=T.tray;furnish(S,T.f[Math.max(0,fort)%T.f.length])}else if(FORTS[fort])furnish(S,FORTS[S.fort=fort].f);return S}
-function aim(S){if(S.day)S.seed=hash(S.day+':'+S.round);S.skill=Math.floor(rnd(S)*4);S.darts=2;S.harps=Math.max(2,S.harps||0);S.fuses=Math.max(1,S.fuses||0);S.shots=[];for(const l of[...S.limps,...S.boosts])l.b=-9;S.shot=0;S.heat=0;S.dark=-9;S.flips=ballFlips(S.round);S.pay=[PAY,PAY,PAY];S.spay=[SPAY,SPAY];S.goo=[];S.mv=S.snap=null;S.q=[];S.used=[];S.links=0;S.kinds={};S.paid={};S.rally=0;for(const p of S.pieces)p.off=0;S.balls=[];S.sw=[-9,-9];S.t=0}
+function aim(S){if(S.day)S.seed=hash(S.day+':'+S.round);S.skill=Math.floor(rnd(S)*4);S.darts=2;S.harps=Math.max(2,S.harps||0);S.fuses=S.round?S.fuses||0:1;S.shots=[];for(const l of[...S.limps,...S.boosts])l.b=-9;S.shot=0;S.heat=0;S.dark=-9;S.flips=ballFlips(S.round);S.pay=[PAY,PAY,PAY];S.spay=[SPAY,SPAY];S.goo=[];S.mv=S.snap=null;S.q=[];S.used=[];S.links=0;S.kinds={};S.paid={};S.rally=0;for(const p of S.pieces)p.off=0;S.balls=[];S.sw=[-9,-9];S.t=0}
 function ball(S,o){return{id:S.nid++,pw:1,gen:0,bz:1,grip:0,ax:o.x,ay:o.y,at:S.t,fl:-9,hc:-9,ht:-9,hx:0,hy:1,hold:null,rot:0,w:0,darts:[],limps:[],turbo:-9,crk:0,ck:-9,broken:0,...o}}
 // u is how far the plunger was pulled, 0 to 1. The spring is never quite the same twice.
 // Last stand: with one hut left, the machine hits harder every ball.
@@ -153,6 +158,10 @@ function stepShots(S,ev){for(const d of S.shots){d.x+=d.vx*DT;d.y+=d.vy*DT;if(sm
   else if(b){const k=d.h?.05:.06;b.darts.push({a:Math.atan2(-d.vy,-d.vx)-b.rot,hp:d.h?4:2,t:S.t,h:d.h});b.vx=b.vx*.3+d.vx*k;b.vy=b.vy*.3+d.vy*k;b.w=(rnd(S)<.5?-1:1)*7;b.turbo=-9;d.gone=1;S.hits++;tag(S,d.h?'harpoon':'dart');S.score+=(d.h?50:30)*times(S);ev.push({k:d.h?'spear':'thunk',x:b.x,y:b.y});if(d.h)crackBall(S,b,ev)}
   else if(d.x<16||d.x>TW-16||d.y<16){d.gone=1;ev.push({k:'dartmiss',x:d.x,y:d.y})}
   else if(!d.h&&!d.f&&inWay(S,d.x,d.y)){d.gone=1;ev.push({k:'blocked',x:d.x,y:d.y})}}S.shots=S.shots.filter(d=>!d.gone)}
+const clearTo=(S,x,y,gap)=>{const d=Math.hypot(x-TUR.x,y-TUR.y),u=(x-TUR.x)/d,v=(y-TUR.y)/d;for(let s=26;s<d-gap;s+=6)if(inWay(S,TUR.x+u*s,TUR.y+v*s))return false;return true};
+function aimAt(S,kind='dart'){const v=kind==='harp'?HARPV:DARTV,T=copy(S),want=new Set(S.balls.filter(b=>!b.hold).map(b=>b.id)),ok=[];
+ for(let n=1;n<110&&want.size&&T.phase==='play';n++){step(T,[]);for(const b of T.balls)if(want.has(b.id)&&!b.hold&&26+v*n*DT>=Math.hypot(b.x-TUR.x,b.y-TUR.y)-b.r*.5){want.delete(b.id);const a=Math.atan2(b.x-TUR.x,TUR.y-b.y);if(Math.abs(a)>1.45)continue;ok.push({a,x:b.x,y:b.y,id:b.id,lit:b.fz>T.t,shut:kind==='dart'&&!clearTo(S,b.x,b.y,b.r+9)})}}
+ NOW=S.t;const now=id=>S.balls.find(b=>b.id===id).y;ok.sort((p,q)=>(kind==='fuse'?p.lit-q.lit:p.shut-q.shut)||now(q.id)-now(p.id));return ok[0]||{}}
 // A stuck dart drags, wobbles and gets in the way. Its shaft bends against walls and never props the ball up:
 // each knock flicks the ball away from the wall, and after two knocks (or six seconds) the dart pops off.
 function dartDrag(S,b,ev){const n=b.darts.length;b.w+=((n?Math.sin(S.t*5)*7:b.vx/b.r)-b.w)*3*DT;b.rot+=b.w*DT;if(!n)return;
