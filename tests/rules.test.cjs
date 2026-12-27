@@ -1,7 +1,7 @@
 // node --test 'tests/*.test.cjs'
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const src = fs.readFileSync(path.join(__dirname, '../js/rules.js'), 'utf8');
-const R = vm.runInNewContext("Math.random = () => { throw Error('rules must not use Math.random'); };" + src + ';({newGame,launch,step,hash,setPrices,TWISTS,HP,fits,ball,step,shootDart,TUR,FUSE,FORTS,THEMES,COST,OWN,HOLE,PORTY,mark,undo,boost,boostable,bprice,offered,packUp,moveIn,worth,full,lv,aimAt,zip,unzip,copy})');
+const R = vm.runInNewContext("Math.random = () => { throw Error('rules must not use Math.random'); };" + src + ';({newGame,launch,step,hash,setPrices,TWISTS,HP,fits,ball,step,shootDart,TUR,FUSE,FORTS,THEMES,COST,OWN,HOLE,PORTY,mark,undo,boost,boostable,bprice,offered,packUp,moveIn,worth,full,lv,aimAt,brace,braceFor,DT,zip,unzip,copy})');
 const play = (S, balls = 4) => {
   let still = 0, n = 0;
   while (S.phase === 'build' && n++ < balls) {
@@ -139,4 +139,15 @@ test('a board survives the trip through a link, and a doctored link is refused',
 });
 test('a game starts with one fuse, and later ones come only from the top hole', () => {
   const S = R.newGame(6); assert.equal(S.fuses, 1); S.fuses = 0; play(S, 1); assert.ok(S.fuses === Math.ceil(S.drops / 3));
+});
+test('a shield saves a hut tapped up to half a second early, holds against a second ball, and then runs out', () => {
+  for (const [round, early] of [[0, .6], [14, .5]]) for (const again of [false, true]) {
+    const S = R.newGame(8), h = S.huts[0]; S.round = round; S.t = 2; S.phase = 'play';
+    const drop = () => { S.balls = [R.ball(S, { x: h.x, y: h.y - 100, vx: 0, vy: 190, r: 12 })]; };
+    const run = t => { const ev = []; for (let i = 0; i < t / R.DT; i++) R.step(S, ev); return ev; };
+    S.balls = [R.ball(S, { x: 440, y: 200, vx: 0, vy: 0, r: 12 })]; assert.ok(R.brace(S, h)); assert.equal(R.brace(S, h), false);
+    run(early - .3); drop(); assert.ok(run(.3).some(e => e.k === 'heave' && e.p === h.id), `round ${round}`);
+    if (again) { h.im = -9; S.balls = [R.ball(S, { x: h.x, y: h.y - 45, vx: 0, vy: 190, r: 12 })]; if (S.t < h.br) assert.ok(run(.03).some(e => e.k === 'heave')); }
+    else { run(1); assert.ok(S.t > h.br); }
+  }
 });

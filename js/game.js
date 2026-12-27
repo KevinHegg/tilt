@@ -152,6 +152,13 @@ const roofArt=(t)=>{shade(4,22,34,11,.8);const c=['#e8302b','#d0402b','#7d4236']
  g.beginPath();g.moveTo(-26,1);g.quadraticCurveTo(-18,-27,0,-28);g.quadraticCurveTo(18,-27,26,1);g.quadraticCurveTo(0,7,-26,1);g.closePath();g.fillStyle=rg(-9,-19,2,0,-6,32,tint(c,.55),[.35,c],[.8,tint(c,-.42)],tint(c,-.6));g.fill();inked(2.2);
  g.save();g.clip();for(const[x,y,r]of[[-12,-7,4.4],[4,-17,3.8],[13,-5,3.6],[-1,-3,2.2],[-20,0,3]]){circ(x+.6,y+.9,r,tint(c,-.5));circ(x,y,r,'#fff6e2')}g.globalAlpha=.45;g.fillStyle='#fff';g.beginPath();g.ellipse(-9,-20,8,3,-.5,0,TAU);g.fill();g.restore();
  if(t){g.strokeStyle=INK;g.lineWidth=2.2;g.lineJoin='round';g.beginPath();g.moveTo(-3,-27);g.lineTo(2,-16);g.lineTo(-5,-8);g.lineTo(1,2);if(t>1){g.moveTo(2,-16);g.lineTo(11,-12);g.lineTo(14,-4)}g.stroke()}};
+// A raised shield: a golden dome whose rim runs down like a timer. Afterwards a grey ring fills while the rabbits rest.
+function shield(p){const left=p.br-S.t,all=braceFor(S);
+ if(left>0&&p.k==='board'){const w=LEN+30,hh=40,hit=Math.max(0,1-(now-(heaveT[p.id]??-9))/.25),A=left<.14&&!calm?.55+.45*Math.sin(now*70):1,P=2*(w-hh)+Math.PI*hh,path=()=>{g.beginPath();g.roundRect(-w/2,-hh/2,w,hh,hh/2)};g.save();g.translate(p.x,p.y);g.rotate(p.a*Math.PI/180);g.globalAlpha=A;path();g.fillStyle='#ffc62944';g.fill();if(hit){g.globalAlpha=A*hit*.8;g.fillStyle='#fff';g.fill();g.globalAlpha=A}g.strokeStyle=INK;g.lineWidth=8;g.stroke();g.strokeStyle='#8a5a1e';g.lineWidth=4.5;g.stroke();g.strokeStyle='#fff3b0';g.lineWidth=5;g.setLineDash([P*left/all,P*2]);g.stroke();g.restore();return}
+ if(left>0){const u=Math.min(1,(all-left)/.09),R=DOME*(.6+.4*u),hit=Math.max(0,1-(now-(heaveT[p.id]??-9))/.25),A=left<.14&&!calm?.55+.45*Math.sin(now*70):1;g.save();g.globalAlpha=A;
+  const c=g.createRadialGradient(p.x,p.y,R*.35,p.x,p.y,R);c.addColorStop(0,'#ffe06b10');c.addColorStop(.75,'#ffc62955');c.addColorStop(1,'#ffe99acc');g.fillStyle=c;g.beginPath();g.arc(p.x,p.y,R,0,TAU);g.fill();if(hit){g.globalAlpha=A*hit*.8;g.fillStyle='#fff';g.fill();g.globalAlpha=A}
+  g.lineCap='round';g.strokeStyle=INK;g.lineWidth=8;g.beginPath();g.arc(p.x,p.y,R,0,TAU);g.stroke();g.strokeStyle='#8a5a1e';g.lineWidth=4.5;g.stroke();g.strokeStyle='#fff3b0';g.lineWidth=5;g.beginPath();g.arc(p.x,p.y,R,-Math.PI/2,-Math.PI/2+TAU*Math.max(.02,left/all));g.stroke();g.restore()}
+ else if(S.t<p.cd){const u=1-(p.cd-S.t)/REST;g.lineCap='round';g.strokeStyle='#140a1e88';g.lineWidth=6;g.beginPath();g.arc(p.x,p.y,34,0,TAU);g.stroke();g.strokeStyle='#d8cfe4';g.lineWidth=3;g.beginPath();g.arc(p.x,p.y,34,-Math.PI/2,-Math.PI/2+TAU*u);g.stroke()}}
 function hut(h,i){const c=FUR[i],up=now-(heaveT[h.id]??-9)<.3||S.t<h.br&&S.phase==='play';
  if(h.hp<=0){stamp('ruin',h.x,h.y+10,76,44,()=>{shade(2,6,32,12,.8);for(let j=0;j<8;j++){g.save();g.translate(-22+j*6.2,4+(j%3)*4);g.rotate(j*1.3);box(-9,-3,18,6,1.5,INK);box(-8,-2,16,4,1,j%3?'#8a5a34':'#b8402f');g.restore()}});return}
  stamp('hut'+(h.hp<40?2:h.hp<70?1:0),h.x,h.y,84,72,()=>roofArt(h.hp<40?2:h.hp<70?1:0));if(h.n)shine(h.x,h.y+13,17,'#ffb04a',.55);
@@ -286,8 +293,8 @@ function world(){if(saved)table();if(drag?.q||pick){g.fillStyle='#ffc6291f';g.be
  knob=null;if(sel&&S.phase==='build'){const R=RADP[sel.k]*grow(sel)+(isLine(sel)?36:20);g.setLineDash([5,6]);g.strokeStyle='#fff1cf';g.lineWidth=2;g.beginPath();g.arc(sel.x,sel.y,R,0,TAU);g.stroke();g.setLineDash([]);if(aimable(sel)&&!ghost&&!drag?.q){const a=(sel.a-(isLine(sel)?90:0))*Math.PI/180,q=R+24;knob=[sel.x+Math.cos(a)*q,sel.y+Math.sin(a)*q];line(sel.x+Math.cos(a)*(R-4),sel.y+Math.sin(a)*(R-4),...knob,3,'#ffc629');circ(...knob,12,'#140a1e');circ(...knob,9.5,'#ffc629')}
   if(sel.pair){const q=S.pieces.find(p=>p.pair===sel.pair&&p!==sel);if(q){g.setLineDash([3,7]);line(sel.x,sel.y,q.x,q.y,2.5,'#e2b8ff');g.setLineDash([])}}}
  if(now-readyT<2&&!saved){const u=(now-readyT)/2,z=calm?1:1+Math.max(0,.25-u)*3;g.save();g.globalAlpha=Math.min(1,(1-u)*4);g.translate(CX,338);g.scale(z,z);shine(0,0,190,'#35b8e8',.9);g.save();g.translate(0,-52);g.scale(1.5,1.5);clock();g.restore();text('SLOW TIME',0,6,44,'#7fe3ff');text('is ready!',0,44,26,'#fff');g.restore();for(const b of S.balls)if(!b.hold)rolling(b)}
- if(S.phase==='play')for(const d of danger){const p=byId(d.id);if(!p)continue;const ok=d.t<braceFor(S),rest=S.t<p.cd&&S.t>=p.br||p.k==='hut'&&!p.n;g.beginPath();g.arc(p.x,p.y,32+d.t*75,0,TAU);g.lineWidth=ok?9.5:6.5;g.strokeStyle='#140a1e99';g.stroke();g.strokeStyle=rest?'#ffffff55':ok?'#ffc629':'#fff';g.lineWidth=ok?6:3.5;g.stroke()}
- for(const p of[...S.huts,...S.pieces])if(S.phase==='play'&&S.t<p.br){g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.arc(p.x,p.y,30,0,TAU);g.stroke()}
+ if(S.phase==='play'){for(const d of danger){const p=byId(d.id);if(!p||S.t<p.br)continue;const ok=d.t<braceFor(S),rest=S.t<p.cd||p.k==='hut'&&!p.n;g.beginPath();g.arc(p.x,p.y,34+d.t*62,0,TAU);g.lineWidth=ok?9.5:6.5;g.strokeStyle='#140a1e99';g.stroke();g.strokeStyle=rest?'#ffffff55':ok?'#ffc629':'#fff';g.lineWidth=ok?6:3.5;g.stroke()}
+  for(const p of[...S.huts,...S.pieces])if(p.hp>0&&canBrace(p))shield(p)}
  if(drag?.up){const o=drag.up;shine(o.x,o.y,90,'#ffc629',.9);g.strokeStyle='#ffc629';g.lineWidth=4;g.beginPath();g.arc(o.x,o.y,46+(calm?0:Math.sin(now*9)*4),0,TAU);g.stroke();text(lv(o)<LVL?'Boost to level '+(lv(o)+1):'Make it fresh',o.x,Math.max(120,o.y-64),22,'#ffc629')}else if(drag?.q)piece(drag.q,true,!drag.ok);if(ghost)piece(ghost,true,true);
  if(S.phase==='play'&&dark(S)){g.fillStyle='#04090acc';g.globalAlpha=.55;field();g.fill();g.globalAlpha=1;text('TILT',CX,320,64,'#ff6a4d')}
  if(late(S)){field();g.fillStyle='#ff3a10';g.globalAlpha=calm?.12:.1+.06*Math.sin(now*6);g.fill();g.globalAlpha=1}
@@ -356,14 +363,14 @@ function frame(ms){const gap=ms-last;if(started&&gap<200){slow=slow*.98+(gap>24?
  const d=Math.min(.05,(ms-last)/1000||0);last=ms;now+=d;shove.x*=Math.exp(-11*d);shove.y*=Math.exp(-11*d);if(saved){demoFrame(d);requestAnimationFrame(frame);return}
  shake=shake>.4?shake*Math.exp(-9*d):0;
  if(Math.abs(S.score-shown)<.5)shown=S.score;else shown+=(S.score-shown)*Math.min(1,d*7);
- if(S.phase==='play'&&S.balls.length&&started){danger=predict(S,.75);hot=new Set(danger.map(e=>e.id));const t=Math.min(9,...danger.map(e=>e.t));
+ if(S.phase==='play'&&S.balls.length&&started){danger=predict(S,1);hot=new Set(danger.map(e=>e.id));const t=Math.min(9,...danger.map(e=>e.t));
   // Time eases off as a hit approaches; less so on later balls.
   for(const b of S.balls)if(b.fz>S.t){const k=Math.ceil((b.fz-S.t)*(b.fz-S.t<1.5?4:1));if(k!==tickK){tickK=k;snd(b.fz-S.t<1.5?1500:1100,.04,'square',.09)}}
   if(slowT>0){const o=slowT;slowT-=d;if(Math.floor(o*2)!==Math.floor(slowT*2))snd(slowT<2?1200:900,.03,'square',.07);if(slowT<=0){slowT=0;shout('Back to full speed!',1);snd(200,.5,'sine',.16,700)}}
   if(easeT>0)easeT-=d;
-  const slowly=coach()&&t<braceFor(S)+.06;acc+=d*(easeT>0?.3:1)*(slowly?.35:1)*(slowT>0?.36:(t<.45?Math.min(.8,.55+S.round*.04):.88)*Math.min(1.25,1+Math.max(0,S.round-3)*.025));const ev=[];while(acc>=DT&&S.phase==='play'){acc-=DT;step(S,ev)}
+  const slowly=coach()&&t<.32;acc+=d*(easeT>0?.3:1)*(slowly?.35:1)*(slowT>0?.36:(t<.45?Math.min(.8,.55+S.round*.04):.88)*Math.min(1.25,1+Math.max(0,S.round-3)*.025));const ev=[];while(acc>=DT&&S.phase==='play'){acc-=DT;step(S,ev)}
   for(const b of S.balls){const q=trails[b.id]??=[];q.push([b.x,b.y]);if(q.length>12)q.shift()}
-  if(S.phase==='play')hint(slowT>0?'Slow time! '+Math.ceil(slowT)+' seconds':t<braceFor(S)?coach()?'Tap the hut now!':'Now!':t<9?'Get ready to tap…':S.juice>=1?'Slow time is ready. Press the clock!':S.flips?`The machine has ${S.flips} flip${S.flips>1?'s':''} left`:'Out of flips. Let it drain!');handle(ev)}
+  if(S.phase==='play')hint(slowT>0?'Slow time! '+Math.ceil(slowT)+' seconds':danger.some(e=>S.t<byId(e.id)?.br)?'Shield up!':t<braceFor(S)?coach()?'Tap the hut now!':'Tap it now!':t<9?'Get ready to tap…':S.juice>=1?'Slow time is ready. Press the clock!':S.flips?`The machine has ${S.flips} flip${S.flips>1?'s':''} left`:'Out of flips. Let it drain!');handle(ev)}
  else if(S.phase==='build'&&now>=msgT&&msg.startsWith('Swallowed'))refresh();
  if(S.phase==='play'){$('heat').style.width=(dark(S)?100:S.heat/3*100)+'%';const j=slowT>0?slowT/SLOWT:S.juice,full=S.juice>=1&&!(slowT>0);$('juice').style.height=j*100+'%';$('slow').classList.toggle('full',full);$('slow').classList.toggle('on',slowT>0);$('hl').textContent=slowT>0?Math.ceil(slowT)+' s':full?'Press me!':Math.floor(S.juice*100)+'%';$('dn').textContent=S.darts;$('hn').textContent=S.harps;$('fn').textContent=ammo(S,'fuse');$('fuse').classList.toggle('out',!ammo(S,'fuse'));$('harp').classList.toggle('out',!S.harps);$('dart').classList.toggle('out',!S.darts);if(++lookN%3===0){const z=S.darts&&!dark(S)?aimAt(S):{},w=z.a===undefined?'':z.shut?'Not clear':'Clear';if(w!==lookW){lookW=w;$('ds').textContent=w||'Wait';$('dart').classList.toggle('shut',w==='Not clear');$('dart').classList.toggle('open',w==='Clear')}}}
  draw();requestAnimationFrame(frame)}
@@ -387,7 +394,7 @@ $('turn').onkeydown=v=>{const n=STEPS[v.key];if(!n||!sel)return;v.preventDefault
 $('mode').onclick=()=>{if(!sel)return;if(sel.k==='magnet')sel.pull=!sel.pull;else sel.back=!sel.back;snd(sel.pull||sel.back?300:500,.1,'square',.08);refresh()};
 $('sell').onclick=()=>{if(sel)S.draft?bin(sel):same(sel)?takeBack():rise(sel)};$('undo').onclick=takeBack;$('ok').onclick=()=>{sel=null;refresh()};
 function tap(x,y){const n=[...S.huts.filter(h=>h.hp>0),...S.pieces.filter(p=>p.k!=='mud')].map(p=>[Math.hypot(p.x-x,p.y-y)-(hot.has(p.id)?22:0),p]).sort((a,b)=>a[0]-b[0])[0];
-  if(n&&n[0]<58){const ev=[];if(fire(S,n[1],ev)){if(canBrace(n[1]))snd(420,.06,'square',.06);handle(ev)}else if(dark(S))shout('Tilted! Nobody can do a thing',.7);else if(n[1].k==='hut'&&!n[1].n)shout('Nobody is home to heave!',.9);else if(canBrace(n[1]))shout('Those rabbits need a breather',.7)}}
+  if(n&&n[0]<58){const ev=[];if(fire(S,n[1],ev)){if(canBrace(n[1])){snd(420,.16,'triangle',.2,840);snd(1260,.2,'sine',.06)}handle(ev)}else if(dark(S))shout('Tilted! Nobody can do a thing',.7);else if(n[1].k==='hut'&&!n[1].n)shout('Nobody is home to heave!',.9);else if(canBrace(n[1]))shout(S.t<n[1].br?'The shield is already up':'Resting. Wait for the grey ring to fill',1)}}
 cv.addEventListener('pointerdown',v=>{const[x,y]=at(v);if(y<-6&&S.phase==='build'&&!drag&&started){tab=S.day?'day':'all';menu('scores');return}
  if(S.phase==='play'){if(!atTurbo(x,y))tap(x,y);return}
  if(S.phase!=='build'||drag)return;
@@ -449,8 +456,8 @@ const PAGES=[
  on(){P('magnet',220,350)},tick(t){const m=S.pieces[0],u=t<2.4?t:t-2.2;if(u<1.3&&t<3.6){const x=mix(330,m.x,u/1.1),y=mix(480,m.y,u/1.1);drag={q:{...make('magnet',x,y)},ok:true};if(u>.85)drag.up=m;hands=[[x+6,y+(u>.85?8:50),1]]}else{drag=null}if(t>1.4)once(1,()=>{m.lvl=2;m.hp=full(m);ring(m,60,'#ffc629');chips(m.x,m.y,18,'#ffe06b');say('Level 2!',m.x,m.y-40,'#ffc629')});if(t>3.6)once(2,()=>{m.lvl=3;m.hp=full(m);ring(m,70,'#ffc629');chips(m.x,m.y,24,'#ffe06b');say('Level 3!',m.x,m.y-46,'#ffc629')})}},
 {t:'Pull the plunger',p:'Hold the button to pull back, then let go. Your timing sets the power. Land on the letter with the pink arrow for a skill shot.',v:[0,0,478,710],d:5,
  on(){S.skill=1},tick(t){if(t>.6&&t<1.17){if(charge===null)charge=now;btn=['Pull and let go',0,1]}else if(t>=1.17)once(1,()=>{charge=null;launch(S,.54)});else btn=['Pull and let go',0,0]}},
-{t:'Brace for impact',p:'A ring closes on whatever the ball will hit next. Tap that hut or board as the ring turns yellow, and your rabbits heave the ball away. Later, heavy balls hurt a little even through a perfect heave.',v:[50,280,340,270],d:3.6,
- on(){B(160,295,3,0)},tick(){const e=danger[0];if(e&&!flag&&e.t<.13)once(1,()=>brace(S,byId(e.id)));if(flag<1||S.t<1.95){const h=S.huts[1];hands=[[h.x+4,h.y+8,flag?1:0]]}rate=.7}},
+{t:'Brace for impact',p:'A ring closes on whatever the ball will hit next. When it turns yellow, tap that hut or board. A golden shield goes up and throws the ball back. Its rim runs down like a clock. Then a grey ring fills while the rabbits rest. Later, heavy balls hurt a little even through a shield.',v:[50,280,340,270],d:3.6,
+ on(){B(160,295,3,0)},tick(){const e=danger[0];if(e&&!flag&&e.t<.42)once(1,()=>brace(S,byId(e.id)));if(flag<1||S.t<1.95){const h=S.huts[1];hands=[[h.x+4,h.y+8,flag?1:0]]}rate=.7}},
 {t:'Rabbits do the repairs',p:'Two rabbits live in each hut, mending it and heaving the ball. A hit knocks one loose, and it has to walk home, or to a new home. An empty hut cannot be mended or braced.',v:[60,310,320,260],d:7,
  on(){B(196,330,-14,40);S.flips=0;S.huts[1].hp=80},tick(t){if(t>1.6)once(1,()=>{S.balls=S.balls.map(b=>({...b,x:398,y:550,vx:0,vy:60}))});if(!S.balls.length&&S.folk.length){S.phase='play'}rate=.85}},
 {t:'Set things off',p:'Tap your other pieces while the ball rolls. Mines and glue bombs go off once a ball, magnets flip between push and pull, portals reverse, trapdoors snap.',v:[60,170,370,300],d:4,
@@ -488,7 +495,7 @@ function closeHelp(){if(!saved)return;({S,slowT,readyT,gun,fx,words,trails,dange
 // A cartoon glove; down means it is pressing.
 function glove(x,y,down){g.save();g.translate(x,y+(down?0:7));g.rotate(-.35);if(down){g.globalAlpha=.4;circ(0,0,17+(now*30)%12,'#fff');g.globalAlpha=1}for(const[c,e]of[['#140a1e',3],['#fff',0]]){box(-6-e,-3-e,12+e*2,34+e*2,7,c);box(-13-e,22-e,33+e*2,27+e*2,11,c);box(-20-e,24-e,15+e*2,13+e*2,7,c)}box(-11,47,29,9,4,'#e8402b');g.restore()}
 function demoFrame(d){const c=PAGES[demo];if(c.list)return;demoT+=d;if(demoT>c.d)scene();hands=[];btn=null;
- if(S.phase==='play'&&S.balls.length){danger=predict(S,.75);hot=new Set(danger.map(e=>e.id))}else danger=[];
+ if(S.phase==='play'&&S.balls.length){danger=predict(S,1);hot=new Set(danger.map(e=>e.id))}else danger=[];
  c.tick?.(demoT,d);shake*=Math.exp(-9*d);
  if(S.phase==='play'&&!S.balls.length&&S.folk.length){const ev=[];S.t+=d;for(let i=0;i<d/DT;i++)folk(S,ev);handle(ev)}
  if(S.phase==='play'&&S.balls.length){acc+=d*rate;const ev=[];while(acc>=DT&&S.phase==='play'&&S.balls.length){acc-=DT;step(S,ev)}for(const b of S.balls){const q=trails[b.id]??=[];q.push([b.x,b.y]);if(q.length>12)q.shift()}handle(ev)}

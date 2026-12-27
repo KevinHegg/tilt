@@ -7,7 +7,7 @@ const HP={board:100,mud:7,magnet:8,whirl:9,portal:5,glue:4,mine:3,cracker:6,trap
 // Boosting a piece makes it fresh, bigger and stronger, up to level 3. A giant trap is a trap that starts at the top.
 const lv=p=>p.lvl||1,grow=p=>1+.16*(lv(p)-1),full=p=>p.k==='board'||p.k==='trap'?HP[p.k]+(p.k==='trap'&&lv(p)>2?1:0):Math.round(HP[p.k]*(1+.5*(lv(p)-1))*(p.star&&p.k!=='trap'?1.5:1));
 const LEN=70,RADP={board:9,mud:0,magnet:14,whirl:26,portal:19,glue:13,mine:13,cracker:15,trap:26,maw:34,hut:23};
-const MUDR=34,MAGR=118,MAGF=2300,BLAST=85,TRAPV=390,TRAPR=30,LURE=66,BRACE=.26,REST=.75;
+const MUDR=34,MAGR=118,MAGF=2300,BLAST=85,TRAPV=390,TRAPR=30,LURE=66,BRACE=.75,REST=.75,DOME=40;
 const SLING=[[14,530,118,612],[516,530,412,612]],SPAY=0,BUMP=[{x:160,y:160,r:26},{x:370,y:160,r:26},{x:CX,y:236,r:26}],PAY=1;
 const HOLE={x:CX,y:144,r:17},LANES=[175,235,295,355],LANEY=78;
 const RAILS=[[14,0,14,574],[516,0,516,574],[14,14,516,14],[14,84,84,14],[516,84,446,14],[14,574,168,642],[516,574,362,642]];
@@ -209,10 +209,10 @@ function stepBall(S,b,ev){
   if(p.k==='whirl'){if(d<22*grow(p)&&S.t>p.cd&&!dark(S)){b.hold={k:'whirl',id:p.id,t:.6,a:Math.atan2(b.y-p.y,b.x-p.x),vx:b.vx,vy:b.vy};use(S,p,20);ev.push({k:'swirl',x:p.x,y:p.y});return}continue}
   if(p.k==='portal'){if(d<17*grow(p)&&S.t>p.cd&&!dark(S)){const q=S.pieces.find(o=>o.pair===p.pair&&o!==p);if(!q)continue;const s=Math.max(260,Math.hypot(b.vx,b.vy)),a=q.a*Math.PI/180+(rnd(S)-.5)*0.6;use(S,p,20);b.x=q.x+Math.cos(a)*10;b.y=q.y+Math.sin(a)*10;b.vx=Math.cos(a)*s;b.vy=Math.sin(a)*s;b.at=S.t;p.cd=q.cd=S.t+.45;if(S.mod!=='holes'||(S.warps=(S.warps||0)+1)%2){p.hp--;q.hp--}ev.push({k:'warp',x:p.x,y:p.y,u:q.x,w:q.y});return}continue}
   if(p.k==='trap'){const sn=S.t<p.snap;if(d<(sn?50:TRAPR)*grow(p)&&S.t>p.cd&&!dark(S)){if(sn||Math.hypot(b.vx,b.vy)<TRAPV*(1-.07*(lv(p)-1))){p.hp-=S.star==='trap'&&S.round<8?1:Math.max(1,1+Math.floor(S.round/8)-(lv(p)>2?1:0));p.cd=S.t+(lv(p)>2?4:1);use(S,p,0);const n=Math.round(150*times(S)/(S.star==='trap'?2:1));S.score+=n;ev.push({k:'trapped',x:p.x,y:p.y,n});gone(S,b);return}if(S.t>p.im){ev.push({k:'skim',x:p.x,y:p.y});p.im=S.t+.6}}continue}
-  let x=p.x,y=p.y,rad=p.r+b.r,face=false;if(p.k==='board'){[x,y]=near(b.x,b.y,ends(p));rad=b.r+8;const a=p.a*Math.PI/180;face=(b.x-x)*Math.sin(a)-(b.y-y)*Math.cos(a)>rad*.35}
+  const R=p.k==='hut'&&S.t<p.br?DOME:p.r||0;let x=p.x,y=p.y,rad=R+b.r,face=false;if(p.k==='board'){[x,y]=near(b.x,b.y,ends(p));rad=b.r+8;const a=p.a*Math.PI/180;face=(b.x-x)*Math.sin(a)-(b.y-y)*Math.cos(a)>rad*.35}
   const h=touch(b,x,y,rad,p.k==='hut'?.5:face?.9:.35,face?0:.14);if(!h)continue;
-  const hit={x:x+h.nx*(p.r||0),y:y+h.ny*(p.r||0),p:p.id,b:b.id};
-  if(S.t<p.br){atLeast(b,h,430);p.im=S.t+.2;S.heaves++;S.juice=Math.min(1,S.juice+.2);use(S,p,25);p.cd=S.t;p.br=-9;const n=Math.round(harm(S,b,h.v)*leak(S)*(p.k==='board'?S.mod==='tramp'?0:WEAR/(1+.6*(lv(p)-1)):1)+(late(S)&&p.k==='board'?12*boil(S):0));p.hp-=n;ev.push({k:'heave',n,...hit});if(p.hp<=0)ev.push({k:'smash',t:p.k,x:hit.x,y:hit.y})}
+  const hit={x:x+h.nx*R,y:y+h.ny*R,p:p.id,b:b.id};
+  if(S.t<p.br){atLeast(b,h,430);p.im=S.t+.2;S.heaves++;S.juice=Math.min(1,S.juice+.2);use(S,p,25);p.cd=p.br;const n=Math.round(harm(S,b,h.v)*leak(S)*(p.k==='board'?S.mod==='tramp'?0:WEAR/(1+.6*(lv(p)-1)):1)+(late(S)&&p.k==='board'?12*boil(S):0));p.hp-=n;ev.push({k:'heave',n,...hit});if(p.hp<=0)ev.push({k:'smash',t:p.k,x:hit.x,y:hit.y})}
   else{if(face&&!dark(S))atLeast(b,h,S.mod==='tramp'?520:430);
    if(S.t>p.im&&h.v>70){p.im=S.t+.25;const n=Math.max(1,Math.round(harm(S,b,h.v)*(p.k==='hut'?1:(face?.7:.85)*WEAR/(1+.6*(lv(p)-1)))+(late(S)&&p.k==='board'?12*boil(S):0)));p.hp-=n;if(p.k!=='hut')use(S,p,10);else if(p.hp>0&&n>5)evict(S,p,b.x,b.y,ev);ev.push({k:p.hp<=0?'smash':face?'boing':'crack',t:p.k,n,...hit})}}}
  if(b.crk&&b.ht===S.t&&S.t>b.ck&&b.hv>265){crackBall(S,b,ev);if(!S.balls.includes(b))return}
@@ -235,7 +235,7 @@ function step(S,ev){G=S.mod==='moon'?190:300;S.t+=DT;NOW=S.t;S.goo=S.goo.filter(
 function done(S,ev){if(bossFor(S.round)&&S.t>.5){S.score+=1000;S.scrap+=3;ev.push({k:'bossdown'})}S.score+=50*S.huts.filter(h=>h.hp>0).length;S.round++;S.phase='build';S.scrap+=INCOME;settleFolk(S);
  S.pieces=S.pieces.filter(p=>p.k!=='mud'&&p.k!=='magnet'||--p.hp>0);for(const p of S.pieces)if(isLine(p))p.hp=Math.min(FULL,p.hp+Math.max(15,36-S.round));aim(S);ev.push({k:'drain'})}
 // The moment to brace gets shorter, and even a perfect heave lets some of a heavy ball through.
-const braceFor=S=>Math.max(.15,BRACE-.006*S.round),leak=S=>Math.min(.6,LEAK0+LEAK1*S.round);
+const braceFor=S=>Math.max(.5,BRACE-.0125*S.round),leak=S=>Math.min(.6,LEAK0+LEAK1*S.round);
 function brace(S,p){if(S.t<p.cd||dark(S)||p.k==='hut'&&!p.n)return false;p.br=S.t+braceFor(S);p.cd=p.br+REST;return true}
 // One move between balls: add a piece, boost one, or move one. snap remembers the table so the move can be taken back.
 const offered=S=>S.tray||Object.keys(COST),real=k=>k==='maw'?'trap':k;
